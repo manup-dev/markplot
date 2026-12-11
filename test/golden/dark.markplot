@@ -1,0 +1,8 @@
+@theme dark
+chart "Uptime by region (%)"
+  data
+    region, uptime
+    us-east, 99.98
+    eu-west, 99.95
+    ap-south, 99.71
+  line x=region y=uptime

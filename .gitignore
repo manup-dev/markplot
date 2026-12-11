@@ -1,0 +1,4 @@
+node_modules/
+dist/
+# Working build plans stay local; the design is in docs/specs.
+docs/plans/

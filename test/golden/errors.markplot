@@ -1,0 +1,12 @@
+chart "Broken"
+  data
+    a, b
+    x, 1
+  bar x=a y=bb
+
+chart "Fine"
+  data
+    a, b
+    x, 1
+    y, 3
+  bar x=a y=b

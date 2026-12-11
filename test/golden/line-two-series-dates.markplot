@@ -1,0 +1,16 @@
+chart "Weekly signups"
+  data
+    week, plan, signups
+    2026-01-05, Free, 310
+    2026-01-12, Free, 342
+    2026-01-19, Free, 365
+    2026-01-26, Free, 398
+    2026-02-02, Free, 420
+    2026-02-09, Free, 488
+    2026-01-05, Pro, 120
+    2026-01-12, Pro, 131
+    2026-01-19, Pro, 128
+    2026-01-26, Pro, 160
+    2026-02-02, Pro, 174
+    2026-02-09, Pro, 205
+  line x=week y=signups color=plan

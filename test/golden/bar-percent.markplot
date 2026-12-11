@@ -1,0 +1,13 @@
+chart "Plan mix by cohort"
+  data
+    cohort, plan, accounts
+    2024, Free, 620
+    2024, Pro, 240
+    2024, Team, 60
+    2025, Free, 540
+    2025, Pro, 380
+    2025, Team, 140
+    2026, Free, 410
+    2026, Pro, 470
+    2026, Team, 260
+  bar x=cohort y=accounts color=plan stack=percent

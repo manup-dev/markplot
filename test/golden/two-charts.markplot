@@ -1,0 +1,12 @@
+data sales
+  month, orders, returns
+  2026-01, 410, 22
+  2026-02, 455, 31
+  2026-03, 520, 28
+  2026-04, 498, 40
+
+chart "Orders" data=sales
+  line x=month y=orders
+
+chart "Returns" data=sales
+  bar x=month y=returns

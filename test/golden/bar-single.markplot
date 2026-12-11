@@ -1,0 +1,8 @@
+chart "Median response time (minutes)"
+  data
+    team, minutes
+    Billing, 42
+    Onboarding, 18
+    Technical, 67
+    Accounts, 25
+  bar x=team y=minutes sort=-y

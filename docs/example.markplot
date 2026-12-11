@@ -1,0 +1,10 @@
+chart "Support tickets by channel" flip #tickets
+  data
+    channel, status, tickets
+    Email, Open, 120
+    Email, Closed, 340
+    Chat, Open, 80
+    Chat, Closed, 410
+    Phone, Open, 45
+    Phone, Closed, 150
+  bar x=channel y=tickets color=status stack

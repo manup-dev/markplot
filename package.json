@@ -1,0 +1,17 @@
+{
+  "name": "markplot",
+  "version": "0.1.0-dev",
+  "description": "Charts and small dashboards as markdown: a fenced text format drawn as static, script-free SVG, with a stable address on every mark.",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/manup-dev/markplot.git" },
+  "homepage": "https://manup-dev.github.io/markplot/",
+  "bugs": "https://github.com/manup-dev/markplot/issues",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "main": "src/index.js",
+  "types": "src/index.d.ts",
+  "bin": { "markplot": "bin/markplot.js" },
+  "exports": { ".": { "types": "./src/index.d.ts", "default": "./src/index.js" }, "./package.json": "./package.json" },
+  "files": ["src", "bin", "README.md", "LICENSE"],
+  "scripts": { "test": "node --test test/*.test.js", "gallery": "node scripts/gallery.js", "playground": "cd playground && node build.mjs && node serve.mjs" }
+}

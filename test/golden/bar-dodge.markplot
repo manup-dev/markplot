@@ -1,0 +1,13 @@
+chart "Revenue by quarter"
+  data
+    quarter, region, revenue
+    Q1, Americas, 42000
+    Q1, EMEA, 31000
+    Q1, APAC, 18000
+    Q2, Americas, 48000
+    Q2, EMEA, 29500
+    Q2, APAC, 22000
+    Q3, Americas, 51000
+    Q3, EMEA, 34000
+    Q3, APAC, 27500
+  bar x=quarter y=revenue color=region dodge

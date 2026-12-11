@@ -1,0 +1,19 @@
+chart "Monthly active users"
+  data
+    month, platform, users
+    2026-01, Web, 5200
+    2026-02, Web, 5600
+    2026-03, Web, 6100
+    2026-04, Web, 6050
+    2026-05, Web, 6800
+    2026-01, iOS, 2100
+    2026-02, iOS, 2500
+    2026-03, iOS, 3100
+    2026-04, iOS, 3600
+    2026-05, iOS, 4200
+    2026-01, Android, 1500
+    2026-02, Android, 1700
+    2026-03, Android, 2100
+    2026-04, Android, 2300
+    2026-05, Android, 2900
+  area x=month y=users color=platform stack

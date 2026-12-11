@@ -1,0 +1,15 @@
+chart "Deal size against sales cycle"
+  data
+    days, value, segment
+    12, 4000, SMB
+    18, 6500, SMB
+    25, 5200, SMB
+    31, 9000, SMB
+    44, 21000, Mid
+    52, 26000, Mid
+    61, 19500, Mid
+    75, 38000, Mid
+    88, 61000, Enterprise
+    104, 74000, Enterprise
+    120, 92000, Enterprise
+  point x=days y=value color=segment

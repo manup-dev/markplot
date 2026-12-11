@@ -1,0 +1,13 @@
+export { render, lint } from './render.js';
+export { parse, MARKS, CHANNELS, STATS, SUGAR } from './parse.js';
+export { planChart, planFacets } from './plan.js';
+export { paintChart } from './paint.js';
+export { paintPlan, paintFacets } from './compose.js';
+export { toSvg, esc } from './svg.js';
+export { typeData, parseNumber, parseDate } from './data.js';
+export { THEMES } from './theme.js';
+export { LIMITS } from './limits.js';
+export { makeAnchor, anchorAt, resolve } from './anchor.js';
+export { parseAddress, encodeKey } from './address.js';
+export { CHART_TYPES } from './catalog.js';
+export { markplotPlugin, renderFigure, isMarkplotLang, fenceLang, MAX_BLOCKS_PER_DOC, MARKPLOT_CSS, MARKPLOT_DARK_VARS } from './markdownit.js';
