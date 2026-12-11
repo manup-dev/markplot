@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Write a chart as a few lines of text and see it drawn as static SVG. Click any bar or point to see its address.">
+<title>markplot playground</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <h1>markplot <span>playground</span></h1>
+  <label class="pick">Example
+    <select id="example" aria-label="Load an example chart"></select>
+  </label>
+  <div class="actions">
+    <button id="share" type="button">Copy link</button>
+    <button id="copy-md" type="button">Copy as markdown</button>
+    <button id="copy-svg" type="button">Copy SVG</button>
+    <button id="save-svg" type="button">Download SVG</button>
+    <button id="theme" type="button" aria-pressed="false">Dark</button>
+  </div>
+</header>
+
+<main class="work">
+  <section class="pane source" aria-label="Chart source">
+    <div class="pane-head"><h2>Text</h2><span id="where" class="muted"></span></div>
+    <textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="markplot source"></textarea>
+    <ul id="problems" class="problems" aria-live="polite"></ul>
+  </section>
+
+  <section class="pane result" aria-label="Drawn chart">
+    <div class="pane-head" role="tablist">
+      <button role="tab" id="tab-chart" aria-selected="true" aria-controls="view-chart" type="button">Chart</button>
+      <button role="tab" id="tab-data" aria-selected="false" aria-controls="view-data" type="button">Data</button>
+      <button role="tab" id="tab-svg" aria-selected="false" aria-controls="view-svg" type="button">SVG</button>
+      <span id="size" class="muted"></span>
+    </div>
+    <div id="view-chart" role="tabpanel" aria-labelledby="tab-chart" class="view chart"></div>
+    <div id="view-data" role="tabpanel" aria-labelledby="tab-data" class="view data" hidden></div>
+    <pre id="view-svg" role="tabpanel" aria-labelledby="tab-svg" class="view svg" hidden tabindex="0"></pre>
+
+    <aside id="mark" class="mark" aria-live="polite">
+      <p class="hint">Click a bar, point, line or the chart itself. Every mark has an address made from its data, so a comment or a link can stay on it while the numbers change.</p>
+    </aside>
+  </section>
+</main>
+
+<footer class="foot">
+  Everything runs in this page. The text never leaves your browser; a link carries it in the part after <code>#</code>.
+  · <a href="https://github.com/REPO">GitHub</a>
+</footer>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
