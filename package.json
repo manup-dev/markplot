@@ -11,7 +11,7 @@
   "main": "src/index.js",
   "types": "src/index.d.ts",
   "bin": { "markplot": "bin/markplot.js" },
-  "exports": { ".": { "types": "./src/index.d.ts", "default": "./src/index.js" }, "./package.json": "./package.json" },
+  "exports": { ".": { "types": "./src/index.d.ts", "default": "./src/index.js" }, "./runtime": { "types": "./src/runtime.d.ts", "default": "./src/runtime.js" }, "./package.json": "./package.json" },
   "files": ["src", "bin", "integrations", "README.md", "LICENSE"],
   "scripts": { "test": "node --test test/*.test.js", "gallery": "node scripts/gallery.js", "playground": "cd playground && node build.mjs && node serve.mjs" }
 }

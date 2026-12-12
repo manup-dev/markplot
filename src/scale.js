@@ -134,6 +134,12 @@ function withCommas(intText) {
   return out;
 }
 
+// A number's text with its unit: "$1,200", "45%", and the minus sign before the currency: "-$30".
+export function withUnit(text, pre = '', suf = '') {
+  if (!pre && !suf) return text;
+  return (text.startsWith('-') ? `-${pre}${text.slice(1)}` : text.startsWith('+') ? `+${pre}${text.slice(1)}` : `${pre}${text}`) + suf;
+}
+
 // One style per axis: in full under 10,000, compact (K, M, B) on an axis that reaches it.
 export function formatNumber(v, maxAbs = Math.abs(v), step = 0) {
   if (!Number.isFinite(v)) return '';

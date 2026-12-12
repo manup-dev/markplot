@@ -1,5 +1,5 @@
 // A plan to drawing ops. No markup here: ops are plain objects, colours are tokens.
-import { linearScale, bandScale, formatNumber, formatDate } from './scale.js';
+import { linearScale, bandScale, formatNumber, formatDate, withUnit } from './scale.js';
 import { textWidth, fitText } from './measure.js';
 import { PAD, FONT, r1, tok, paintHeader, bandLabel, layerHits } from './paint-parts.js';
 import { paintNotes } from './paint-notes.js';
@@ -62,16 +62,18 @@ export function paintChart(plan, { width = 640, height, sub = false } = {}) {
 
   // ---- header: title and legend
   let top = PAD;
+  let legend = [];
   if (!bare) {
     const head = paintHeader(plan, width, { sub, legend: !sub });
     ops.push(...head.ops);
     top = head.top;
+    legend = head.legend;
   }
 
   // ---- value axis text
   const maxAbs = Math.max(Math.abs(y.domain[0]), Math.abs(y.domain[1]));
   const step = y.ticks.length > 1 ? Math.abs(y.ticks[1] - y.ticks[0]) : 0;
-  const valText = (v) => (y.log ? (maxAbs >= 1e6 ? formatNumber(v) : formatNumber(v, 0)) : formatNumber(v, maxAbs, step)) + (y.percent || y.unit === '%' ? '%' : '');
+  const valText = (v) => withUnit(y.log ? (maxAbs >= 1e6 ? formatNumber(v) : formatNumber(v, 0)) : formatNumber(v, maxAbs, step), y.pre, y.percent ? '%' : y.suf);
   const tickTexts = y.ticks.map(valText);
   const tickW = Math.max(0, ...tickTexts.map((t) => textWidth(t, FONT)));
   const yLabel = sub ? '' : y.label;
@@ -99,7 +101,7 @@ export function paintChart(plan, { width = 640, height, sub = false } = {}) {
   const refText = (r) => fitText(r.label ? `${r.label} ${valText(r.value)}` : valText(r.value), FONT, 130);
   const refW = refs.length && !flip ? Math.max(...refs.map((r) => textWidth(refText(r), FONT))) + 8 : 0;
   const signed = waterfall || (barLayers[0] && barLayers[0].delta);
-  const tipText = (it) => (signed && !it.total ? (it.value >= 0 ? '+' : '') : '') + valText(it.value);
+  const tipText = (it) => { const t = valText(it.value); return signed && !it.total && it.value >= 0 ? withUnit(`+${formatNumber(it.value, maxAbs, step)}`, y.pre, y.suf) : t; };
   const notes = bare ? [] : plan.notes || [];
   const noteRoom = !flip && notes.some((n) => n.kind === 'callout') ? 18 : 0;
 
@@ -191,6 +193,7 @@ export function paintChart(plan, { width = 640, height, sub = false } = {}) {
     }
     ops.push({ op: 'group', cls: 'mp-axes', ops: grid });
   }
+  const underAt = ops.length; // shaded ranges go here: over the grid, behind the marks
 
   // ---- marks
   const roundedBar = (c0, c1, vb, vt, round) => {
@@ -362,9 +365,17 @@ export function paintChart(plan, { width = 640, height, sub = false } = {}) {
     ops.push({ op: 'group', cls: 'mp-rule', ops: g });
   }
   if (notes.length) {
-    const drawn = paintNotes({ ...plan, notes }, { pt, cat, val, clampV, L, R, T, B, flip, width, clear: noteClear });
+    const drawn = paintNotes({ ...plan, notes }, { pt, cat, val, clampV, L, R, T, B, flip, width, clear: noteClear, half: band ? bs.step / 2 : 0 });
     if (drawn.ops.length) ops.push({ op: 'group', cls: 'mp-note', ops: drawn.ops });
+    if (drawn.under.length) ops.splice(underAt, 0, { op: 'group', cls: 'mp-band', ops: drawn.under });
     hits.push(...drawn.hits);
   }
-  return { ops, width, height: Math.round(H), hits };
+  // Where the plot is and how x runs across it, so a page can turn a pointer position back into data.
+  const frames = bare ? [] : [{
+    chart: plan.id, box: [L, T, R - L, B - T].map(r1), flip: !!flip, zoomed: !!plan.zoomed,
+    hover: plan.layers.every((l) => l.mark === 'point' || l.mark === 'text') ? 'point' : 'x',
+    x: band ? { field: x.field, kind: 'band', keys, from: cRange[0], to: cRange[1] }
+      : { field: x.field, kind: x.binned ? 'bins' : x.kind, grain: x.grain, domain: x.domain, from: cRange[0] + inset, to: cRange[1] - inset },
+  }];
+  return { ops, width, height: Math.round(H), hits, frames, legend };
 }

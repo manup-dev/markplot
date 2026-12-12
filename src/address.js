@@ -6,7 +6,7 @@
 //   mark             tickets/bar?channel=Chat&status=Open
 //   range            revenue/line?month=2026-03..2026-06
 //   reference line   revenue/@target       (trend lines and callouts are named the same way)
-import { formatNumber } from './scale.js';
+import { formatNumber, withUnit } from './scale.js';
 import { slug } from './parse.js';
 
 const SAFE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.~';
@@ -50,7 +50,8 @@ export function assignAddresses(plan, facet = null) {
     layer.name = n === 1 ? layer.mark : `${layer.mark}-${n}`;
     const base = `${plan.id}/${layer.name}`;
     layer.addr = fq ? `${base}?${fq}` : base;
-    layer.label = (layer.yField ? `${layer.yField} (${layer.mark})` : layer.mark) + (facet ? `, ${Object.values(facet).join(', ')}` : '');
+    const what = layer.window && !layer.delta ? layer.measure : layer.yField;
+    layer.label = (layer.said ? layer.said : what ? `${what} (${layer.mark})` : layer.mark) + (facet ? `, ${Object.values(facet).join(', ')}` : '');
     layer.seriesAddr = null;
     if (layer.colorField) {
       layer.seriesAddr = new Map();
@@ -73,8 +74,9 @@ export function assignAddresses(plan, facet = null) {
       if (times > 1 || taken.has(addr)) { addr = `${base}?${q ? `${q}&` : ''}~=${times}`; it.ordinal = true; }
       it.addr = addr;
       const names = Object.values(key).join(', ');
-      it.text = it.box ? `median ${formatNumber(it.box.med)}` : layer.range ? `${formatNumber(it.y0)} to ${formatNumber(it.y1)}`
-        : layer.delta ? `${it.value > 0 ? '+' : ''}${formatNumber(it.value)}${layer.delta === 'growth' ? '%' : ''}` : formatNumber(it.value);
+      const num = (v) => withUnit(formatNumber(v), it.pre === undefined ? layer.pre : it.pre, it.suf === undefined ? layer.suf : it.suf);
+      it.text = it.box ? `median ${num(it.box.med)}` : layer.range ? `${num(it.y0)} to ${num(it.y1)}`
+        : layer.delta ? withUnit(`${it.value > 0 ? '+' : ''}${formatNumber(it.value)}`, layer.pre, layer.suf) : num(it.value);
       it.say = `${names || layer.label}: ${it.text}${it.note ? ` (${it.note})` : ''}`;
     }
   }

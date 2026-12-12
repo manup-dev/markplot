@@ -3,19 +3,19 @@ import { lexLine } from './lex.js';
 import { splitCsv } from './csv.js';
 import { LIMITS, diag, sortDiags } from './limits.js';
 import { PALETTE_NAMES } from './theme.js';
+import { WINDOWS } from './window.js';
 
 export const MARKS = ['bar', 'line', 'area', 'point', 'cell', 'rule', 'text', 'box'];
 export const CHANNELS = ['x', 'y', 'color', 'size', 'y2', 'label'];
 export const STATS = ['sum', 'count', 'mean', 'median', 'min', 'max'];
-// change(col) is this period minus the one before; growth(col) is the same as a percentage. A second
-// argument looks further back: change(sales, 7) on daily rows is week over week.
-export const DELTAS = ['change', 'growth'];
+// Functions that read along x, such as change(col), growth(col), running(col) and rolling(col, 7): see window.js.
+export const DELTAS = WINDOWS;
 const FUNCS = [...STATS, ...DELTAS, 'bin', 'waterfall'];
-const ALIAS = { pct_change: 'growth', percent_change: 'growth', diff: 'change', delta: 'change' };
+const ALIAS = { pct_change: 'growth', percent_change: 'growth', diff: 'change', delta: 'change', cumsum: 'running', cumulative: 'running', moving_average: 'rolling', ma: 'rolling', percent_of_total: 'share' };
 // Charts with their own layout: one mark, no shared axes.
-export const SHAPES = ['funnel', 'gauge', 'treemap', 'sankey'];
-// Lines drawn over a chart that are not data marks.
-export const NOTES = ['trend', 'callout'];
+export const SHAPES = ['funnel', 'gauge', 'treemap', 'sankey', 'stat'];
+// Lines drawn over a chart that are not data marks. A rule at an x value (rule x=2026-03 "Launch") is one too.
+export const NOTES = ['trend', 'callout', 'band'];
 // Chart names people and models already know. Each is rewritten to a mark plus settings.
 export const SUGAR = {
   column: { mark: 'bar' }, scatter: { mark: 'point' }, bubble: { mark: 'point' },
@@ -26,11 +26,11 @@ export const SUGAR = {
   waterfall: { mark: 'bar', waterfall: true },
   lollipop: { mark: 'rule', lollipop: true },
   sparkline: { mark: 'line', bare: true },
-  funnel: { mark: 'funnel' }, gauge: { mark: 'gauge' }, treemap: { mark: 'treemap' }, sankey: { mark: 'sankey' },
+  funnel: { mark: 'funnel' }, gauge: { mark: 'gauge' }, treemap: { mark: 'treemap' }, sankey: { mark: 'sankey' }, stat: { mark: 'stat' },
 };
 const HEADERS = { theme: ['light', 'dark', 'auto'], palette: PALETTE_NAMES, dir: ['ltr', 'rtl'] };
 // Words the language will take later. Naming them gives a clearer message than "unknown".
-const LATER = ['band', 'label', 'event', 'highlight', 'link', 'grid', 'stat', 'table', 'select', 'field', 'writes'];
+const LATER = ['label', 'event', 'highlight', 'link', 'grid', 'stat', 'table', 'select', 'field', 'writes'];
 
 export function slug(s) {
   let out = '';
@@ -238,8 +238,9 @@ function run(source) {
     if (NOTES.includes(word)) {
       // trend ["Name"] [y=column]          a straight line fitted through a mark's values
       // callout x=<value> [y=<number>] [color=<series>] "Text"   a ringed point with words beside it
+      // band x=<from>..<to> "Text"  or  band y=<low>..<high> "Text"   a shaded range
       const note = { kind: word, line: lineNo, col: head.col, label: '', id: '', x: null, y: null, color: null };
-      const takes = word === 'trend' ? ['y'] : ['x', 'y', 'color'];
+      const takes = word === 'trend' ? ['y'] : word === 'band' ? ['x', 'y'] : ['x', 'y', 'color'];
       for (const t of toks.slice(1)) {
         if (t.t === 'label' && !note.label) note.label = t.v;
         else if (t.t === 'id' && t.v) note.id = slug(t.v);
@@ -298,6 +299,11 @@ function run(source) {
       if (sugar.bare) chart.bare = true;
       if (sugar.waterfall && c.y && !c.y.stat) c.y.stat = 'waterfall';
     } else if (bins && c.x && c.x.stat === 'bin' && c.x.arg === null) c.x.arg = bins;
+    // rule x=2026-03 "Launch": a rule with an x and nothing to measure marks a place on the x axis.
+    if (word === 'rule' && c.x && !c.x.stat && !c.y && !c.y2) {
+      if (chart.notes.length < LIMITS.layers) chart.notes.push({ kind: 'event', line: lineNo, col: head.col, label: layer.label, id: layer.id || '', x: c.x.field, xCol: c.x.col, y: null, color: null });
+      continue;
+    }
     chart.layers.push(layer);
     if (sugar && sugar.lollipop) chart.layers.push({ ...layer, mark: 'point', channels: { ...c } });
   }

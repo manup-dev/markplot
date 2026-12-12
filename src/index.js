@@ -8,6 +8,7 @@ export { typeData, parseNumber, parseDate } from './data.js';
 export { THEMES, PALETTES } from './theme.js';
 export { AI_CONTRACT, CONTRACT_EXAMPLE } from './contract.js';
 export { LIMITS } from './limits.js';
+export { hoverAt, frameAt, legendAt, brushRange, brushSummary, nextRange, linkedCharts, rangeFor, withRange, withToggle } from './explore.js';
 export { makeAnchor, anchorAt, resolve } from './anchor.js';
 export { parseAddress, encodeKey } from './address.js';
 export { CHART_TYPES } from './catalog.js';

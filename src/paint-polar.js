@@ -8,7 +8,8 @@ const TAU = Math.PI * 2;
 export function paintPolar(plan, { width = 640, sub = false } = {}) {
   const head = paintHeader(plan, width, { sub, legend: !sub });
   const ops = [...head.ops];
-  return plan.layers[0].mark === 'bar' ? pie(plan, ops, head.top, width) : radar(plan, ops, head.top, width);
+  const drawn = plan.layers[0].mark === 'bar' ? pie(plan, ops, head.top, width) : radar(plan, ops, head.top, width);
+  return { ...drawn, legend: head.legend };
 }
 
 function pie(plan, ops, top, width) {

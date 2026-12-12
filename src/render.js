@@ -6,12 +6,13 @@ import { paintPlan, paintFacets } from './compose.js';
 import { toSvg } from './svg.js';
 import { diag, sortDiags } from './limits.js';
 import { tableOf } from './table.js';
+import { shifted } from './paint-parts.js';
 
 const FORM = {
   bar: 'Bar chart', line: 'Line chart', area: 'Area chart', scatter: 'Scatter plot', bubble: 'Bubble chart', point: 'Scatter plot',
   histogram: 'Histogram', box: 'Box plot', waterfall: 'Waterfall chart', lollipop: 'Lollipop chart', pie: 'Pie chart', donut: 'Donut chart',
   radar: 'Radar chart', heatmap: 'Heatmap', rule: 'Range chart', text: 'Labelled plot',
-  funnel: 'Funnel chart', gauge: 'Gauge', treemap: 'Treemap', sankey: 'Sankey diagram',
+  funnel: 'Funnel chart', gauge: 'Gauge', treemap: 'Treemap', sankey: 'Sankey diagram', stat: 'Stat tiles',
 };
 
 function describe(plan, facet) {
@@ -37,9 +38,13 @@ function fingerprint(text) {
 // Rows that are in the data but drew nothing are listed as hidden, so a comment on them is not mistaken for deleted.
 function anchorMap(panels, source) {
   const entries = [];
+  const frames = [];
+  const legend = [];
   for (const p of panels) {
     if (!p.chart) continue;
     const top = p.top || 0;
+    for (const f of p.frames || []) frames.push(shifted(f, 0, top));
+    for (const l of p.legend || []) legend.push(shifted(l, 0, top));
     entries.push({ address: p.addr, kind: 'chart', parent: null, box: [0, top, p.width, p.height], pin: [p.width - 16, top + 16], label: p.chart.title || p.addr, line: p.chart.line });
     const drawn = new Set();
     for (const h of p.hits || []) {
@@ -52,7 +57,7 @@ function anchorMap(panels, source) {
       entries.push({ address: it.addr, kind: 'datum', parent: layer.seriesAddr && layer.seriesAddr.has(it.series) ? layer.seriesAddr.get(it.series).address : layer.addr, hidden: true, box: null, pin: null, label: it.say, value: it.value, text: it.text, line: it.row });
     }
   }
-  return { anchors: 1, source: fingerprint(String(source == null ? '' : source)), entries };
+  return { anchors: 1, source: fingerprint(String(source == null ? '' : source)), entries, frames, legend };
 }
 
 export function render(source, opts = {}) {
@@ -61,6 +66,8 @@ export function render(source, opts = {}) {
     const { doc, diagnostics } = parse(source);
     const all = [...diagnostics];
     const theme = opts.theme || doc.headers.theme || 'light';
+    // What a reader is looking at for now (a stretch of x, series switched off), per chart id. See view.js.
+    const viewOf = (chart) => (opts.view && typeof opts.view === 'object' && Object.hasOwn(opts.view, chart.id) ? opts.view[chart.id] : null);
     const panels = [];
     const titles = [];
     const descs = [];
@@ -68,7 +75,7 @@ export function render(source, opts = {}) {
     const charts = [];
     for (const chart of doc.charts) {
       if (chart.facet) {
-        const r = planFacets(chart, doc.datasets);
+        const r = planFacets(chart, doc.datasets, { view: viewOf(chart) });
         all.push(...r.diagnostics);
         if (r.facets) {
           panels.push({ ...paintFacets(chart, r.facets, { width }), addr: chart.id, chart, plans: r.facets.map((f) => f.plan).filter(Boolean) });
@@ -76,7 +83,7 @@ export function render(source, opts = {}) {
           charts.push({ id: chart.id, title: chart.title || '', description: descs[descs.length - 1], table: tableOf(r.facets.map((f) => f.plan).filter(Boolean)) });
         } else panels.push(paintError(`${chart.title ? `${chart.title}: ` : ''}${r.error || 'This chart could not be drawn.'}`, { width }));
       } else {
-        const r = planChart(chart, doc.datasets);
+        const r = planChart(chart, doc.datasets, { view: viewOf(chart) });
         all.push(...r.diagnostics);
         if (r.plan) {
           panels.push({ ...paintPlan(r.plan, { width }), addr: chart.id, chart, plans: [r.plan] });
@@ -95,7 +102,7 @@ export function render(source, opts = {}) {
     return { svg, diagnostics: sortDiags(all), doc, anchors: anchorMap(panels, source), charts };
   } catch (e) {
     const panels = [paintError('This chart could not be drawn.', {})];
-    return { svg: toSvg(panels, { title: 'Chart' }), diagnostics: [diag(1, 1, 'internal', 'error', 'The renderer failed on this input.')], doc: null, anchors: { anchors: 1, source: '', entries: [] }, charts: [] };
+    return { svg: toSvg(panels, { title: 'Chart' }), diagnostics: [diag(1, 1, 'internal', 'error', 'The renderer failed on this input.')], doc: null, anchors: { anchors: 1, source: '', entries: [], frames: [], legend: [] }, charts: [] };
   }
 }
 

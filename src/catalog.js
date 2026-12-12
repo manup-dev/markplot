@@ -165,6 +165,28 @@ year, dollars
   { name: 'change', title: 'Week over week', note: 'growth(column) is each value against the one before it, in percent; change(column) is the plain difference. A second number looks further back: growth(signups, 4).', source: one('Sign-ups, week over week', '', WEEKS, ['bar x=week y=growth(signups)']) },
   { name: 'trend', title: 'Trend line', note: 'trend fits a straight line through a mark. It has an address like a reference line.', source: one('Weekly sign-ups', '', WEEKS, ['line x=week y=signups', 'trend']) },
   { name: 'callout', title: 'Callout', note: 'callout x=value "Text" rings the mark at that x and names it. Add y= to place it yourself.', source: one('Weekly sign-ups', '', WEEKS, ['line x=week y=signups', 'callout x=2026-02-02 "Pricing change"', 'callout x=2026-02-23 "Launch"']) },
+  { name: 'running', title: 'Running total', note: 'running(column) adds up as it goes along x. With a rule it shows when a target is reached.', source: one('Sign-ups so far', '', WEEKS, ['area x=week y=running(signups)', 'rule y=1500 "Quarter goal"']) },
+  { name: 'rolling', title: 'Moving average', note: 'rolling(column, 3) is the mean of the last three values: the noise goes, the direction stays.', source: one('Weekly sign-ups, smoothed', '', WEEKS, ['bar x=week y=signups', 'line x=week y=rolling(signups, 3) "3-week average"']) },
+  { name: 'index', title: 'Indexed to 100', note: 'index(column) sets each series to 100 at its first value, so series of different sizes can be compared by growth.', source: shared('Revenue since January, indexed', '', ['line x=month y=index(revenue) color=region', 'rule y=100']) },
+  { name: 'share', title: 'Share of total', note: 'share(column) is each value as a percentage of its series total.', source: one('Where users come from', 'flip', LANGS, ['bar x=language y=share(users) sort=-y']) },
+  { name: 'band', title: 'Marker and shaded range', note: 'rule x=value "Text" marks a place on x; band x=from..to "Text" shades a stretch of it; band y=low..high shades a range of values.', source: one('Weekly sign-ups', '', WEEKS, ['line x=week y=signups', 'band x=2026-02-02..2026-02-16 "Campaign"', 'rule x=2026-02-23 "Launch"']) },
+  { name: 'heatmap-diverging', title: 'Heatmap around zero', note: 'When values fall on both sides of zero, a heatmap uses two colours that meet at zero: a correlation matrix, or change against a baseline.', source: one('How the measures move together', '', `
+a, b, r
+Price, Price, 1
+Price, Demand, -0.72
+Price, Returns, 0.18
+Demand, Price, -0.72
+Demand, Demand, 1
+Demand, Returns, -0.31
+Returns, Price, 0.18
+Returns, Demand, -0.31
+Returns, Returns, 1`, ['heatmap x=a y=b color=r']) },
+  { name: 'stat', title: 'Stat tiles', note: 'One number per tile. y2 is an earlier value: the tile says how far the number moved from it. Each cell keeps its own unit.', source: one('This quarter', '', `
+metric, value, previous
+Revenue, $48200, $41000
+New customers, 312, 340
+Churn, 2.1%, 2.4%
+Average deal, $1540, $1540`, ['stat x=metric y=value y2=previous']) },
   { name: 'funnel', title: 'Funnel', note: 'One bar per stage, in the order written, with the share that made it from the stage before.', source: one('From visit to purchase', '', `
 stage, people
 Visited, 12400

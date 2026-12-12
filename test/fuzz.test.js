@@ -13,7 +13,7 @@ function rng(seed) {
 const WORDS = ['chart', 'data', 'bar', 'line', 'area', 'point', 'scale', 'x=a', 'y=b', 'y=sum(b)', 'y=count()', 'color=c', 'stack', 'stack=percent', 'dodge', 'flip',
   'cell', 'rule', 'text', 'box', 'pie', 'donut', 'radar', 'histogram', 'heatmap', 'waterfall', 'lollipop', 'sparkline', 'boxplot', 'polar', 'bare', 'inner=0.6', 'inner=9',
   'facet=c', 'facet=a', 'cols=2', 'y2=c', 'size=b', 'label=a', 'x=bin(b)', 'x=bin(b,1e9)', 'x=bin(a,0)', 'y=waterfall(b)', 'total', 'curve=smooth', 'curve=step', 'log', 'y', 'y=7', 'y=-3', 'color=mean(b)', 'bins=3',
-  'funnel', 'gauge', 'treemap', 'sankey', 'trend', 'callout', 'from=a', 'to=c', 'to=a', 'y=change(b)', 'y=growth(b,2)', 'y=growth(b,1e9)', 'x=2026-01', 'x=1', 'color=x',
+  'funnel', 'gauge', 'treemap', 'sankey', 'trend', 'callout', 'stat', 'band', 'x=1..3', 'y=2..1', 'x=..', 'y=running(b)', 'y=rolling(b,2)', 'y=rolling(b,1e9)', 'y=share(b)', 'y=index(b)', '$5, 2%, €3', 'from=a', 'to=c', 'to=a', 'y=change(b)', 'y=growth(b,2)', 'y=growth(b,1e9)', 'x=2026-01', 'x=1', 'color=x',
   '"T"', '#id', '@theme', 'dark', 'data=d', 'domain=0..5', 'domain=5..0', 'zero=false', 'sort=-y', 'a, b, c', '1, 2, 3', 'x, 2026-01, 5', ',,,', '"', '//', '=', 'y=(', 'y=)(',
   '-1e309', 'NaN', 'Infinity', '0', '-0', '1e308', '9999999999999999999999', '\t', '  ', '    ', '\u0000', '‮', '🙂', '<', '&'];
 const DIR = new URL('./golden/', import.meta.url);

@@ -52,12 +52,15 @@ export function planCells(chart, ctx) {
   }
   if (implicit) diags.push(diag(layer.line, color.col, 'implicit_sum', 'noted', `Several rows share a cell; their "${color.field}" values were added up. Write color=sum(${color.field}) to say so, or another function such as mean.`));
   if (lo === hi) lo = Math.min(0, lo);
+  // Values on both sides of zero (a correlation, a change): two colours that meet at zero, on an even scale.
+  const diverging = lo < 0 && hi > 0;
+  if (diverging) { hi = Math.max(-lo, hi); lo = -hi; }
   const label = color.stat === 'count' && !color.field ? 'Count' : color.stat && color.stat !== 'sum' ? `${color.stat[0].toUpperCase()}${color.stat.slice(1)} of ${color.field}` : color.field;
   const plan = {
     cells: true, form: 'heatmap', title: chart.title, id: chart.id,
     x: { field: x.field, kind: 'band', keys: ordered(xKeys, xc), type: xc.type, grain: xc.grain },
     yc: { field: y.field, keys: ordered(yKeys, yc), type: yc.type, grain: yc.grain },
-    color: { label, domain: [lo, hi] },
+    color: diverging ? { label, domain: [lo, hi], diverging } : { label, domain: [lo, hi] },
     series: [], refs: [],
     layers: [{ mark: 'cell', line: layer.line, items, yField: color.field }],
   };

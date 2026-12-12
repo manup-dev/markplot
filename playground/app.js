@@ -1,6 +1,7 @@
 // The playground: text on the left, the drawn chart on the right, and the address of whatever you click.
 // Everything is local. The SVG comes from markplot's own renderer, which escapes every author string.
 import { render, parse, CHART_TYPES, PALETTES, AI_CONTRACT, esc } from '../src/index.js';
+import { mount } from '../src/runtime.js';
 import { encodeShare, decodeShare } from './share.js';
 import { pinAt, pinReport, entryAt } from './pin.js';
 import { setHeader } from './headers.js';
@@ -16,6 +17,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const system = matchMedia('(prefers-color-scheme: dark)');
 let dark = system.matches; // what the page shows now; set by setTheme()
 let last = null; // the latest render result
+let stage = null; // the mounted chart
 let pin = null; // { anchor, address } of the clicked mark
 let timer = 0;
 
@@ -58,10 +60,15 @@ function draw() {
   const width = Math.max(280, Math.min(960, Math.floor(chartView.clientWidth) - 32));
   // A header in the text wins, as it does everywhere else the chart is drawn; the Theme menu is only how this page shows the rest.
   const head = parse(src.value).doc.headers;
-  last = render(src.value, { width, theme: chartTheme(head) });
   palettePick.value = head.palette ?? 'default';
   $('theme-note').hidden = !head.theme;
-  chartView.innerHTML = last.svg; // markplot output: renderer-built, every string escaped
+  // The runtime draws markplot's own SVG and adds tooltips, the drag that zooms and the legend switches.
+  if (stage) stage.update(src.value, { width, theme: chartTheme(head) });
+  else stage = mount(chartView, src.value, { width, theme: chartTheme(head), onRender: drawn, onView: (v) => { $('zoom-note').hidden = !Object.keys(v).length; } });
+}
+
+function drawn(result) {
+  last = result;
   svgView.textContent = last.svg;
   $('size').textContent = `${(new Blob([last.svg]).size / 1024).toFixed(1)} KB of SVG`;
   drawProblems(last.diagnostics);
@@ -125,7 +132,7 @@ function drawPin() {
 
 function clearPin() {
   pin = null;
-  markPanel.innerHTML = '<p class="hint">Click a bar, point, line or the chart itself. Every mark has an address made from its data, so a comment or a link can stay on it while the numbers change.</p>';
+  markPanel.innerHTML = '<p class="hint">Hover for values, drag across a chart to zoom in, click a legend entry to switch a series off. Click a bar, point or line for its address: it is made from the data, so a comment or a link can stay on it while the numbers change.</p>';
   draw();
 }
 

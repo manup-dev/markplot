@@ -12,7 +12,10 @@ export function paintCells(plan, { width = 640, sub = false } = {}) {
   const { x, yc, color } = plan;
   const [lo, hi] = color.domain;
   const span = hi - lo;
-  const tOf = (v) => (span > 0 ? (v - lo) / span : 1);
+  const div = !!color.diverging; // two hues that meet at zero
+  const tOf = (v) => (div ? Math.abs(v) / hi : span > 0 ? (v - lo) / span : 1);
+  const hue = (v) => (!div ? 's0' : v === 0 ? 'grid' : v > 0 ? 's0' : 's1');
+  const shade = (v) => (div && v === 0 ? 1 : r1(depth(tOf(v)) * 10) / 10);
   const maxAbs = Math.max(Math.abs(lo), Math.abs(hi));
   const num = (v) => formatNumber(v, maxAbs);
 
@@ -23,7 +26,7 @@ export function paintCells(plan, { width = 640, sub = false } = {}) {
   if (color.label) { const t = fitText(color.label, FONT, 200); key.push({ op: 'text', x: kx, y: top + 10, text: t, size: FONT, fill: 'muted' }); kx += textWidth(t, FONT) + 12; }
   key.push({ op: 'text', x: kx, y: top + 10, text: loText, size: FONT, fill: 'muted' });
   kx += textWidth(loText, FONT) + 6;
-  for (let i = 0; i < 5; i++) key.push({ op: 'rect', x: kx + i * 18, y: top, w: 16, h: 12, rx: 2, fill: 's0', opacity: depth(i / 4) });
+  for (let i = 0; i < 5; i++) { const v = lo + (span * i) / 4; key.push({ op: 'rect', x: kx + i * 18, y: top, w: 16, h: 12, rx: 2, fill: hue(v), opacity: div ? shade(v) : depth(i / 4) }); }
   key.push({ op: 'text', x: kx + 5 * 18 + 4, y: top + 10, text: hiText, size: FONT, fill: 'muted' });
   ops.push({ op: 'group', cls: 'mp-legend', ops: key });
   top += 24;
@@ -57,7 +60,7 @@ export function paintCells(plan, { width = 640, sub = false } = {}) {
   const marks = [];
   items.forEach((it, i) => {
     const t = tOf(it.value);
-    g.push({ op: 'rect', x: r1(xb.pos(it.x) + gap / 2), y: r1(yb.pos(it.y) + gap / 2), w: r1(cw - gap), h: r1(chh - gap), rx: 2, fill: 's0', opacity: r1(depth(t) * 10) / 10, addr: it.addr });
+    g.push({ op: 'rect', x: r1(xb.pos(it.x) + gap / 2), y: r1(yb.pos(it.y) + gap / 2), w: r1(cw - gap), h: r1(chh - gap), rx: 2, fill: hue(it.value), opacity: shade(it.value), addr: it.addr });
     marks.push({ it, box: [xb.pos(it.x) + gap / 2, yb.pos(it.y) + gap / 2, cw - gap, chh - gap], pin: [xb.center(it.x), yb.center(it.y)] });
     if (showText) g.push({ op: 'text', x: r1(xb.center(it.x)), y: r1(yb.center(it.y)) + 4, text: texts[i], size: 11, fill: depth(t) > 0.55 ? 'plate' : 'ink', anchor: 'middle' });
   });

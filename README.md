@@ -21,7 +21,7 @@ The picture above is made from that text by `markplot render docs/example.markpl
 
 **Status: early.** This is version 0.1.0-dev, the first milestone plus the wider chart range of the [design](docs/specs/2026-12-09-markplot-design.md). It is not on npm yet. The section "What works today" is exact; everything else in the design is still to come.
 
-**[Open the playground](https://manup-dev.github.io/markplot/)**: type a chart, see it drawn, and click any bar or point to see its address. It runs in your browser and sends nothing anywhere. To run it from a clone: `npm run playground`.
+**[Open the playground](https://manup-dev.github.io/markplot/)**: type a chart, see it drawn, hover for values, drag across it to zoom, and click any bar or point to see its address. It runs in your browser and sends nothing anywhere. To run it from a clone: `npm run playground`.
 
 ## Why
 
@@ -59,18 +59,20 @@ Node 20 or later. No dependencies.
 | Coordinates | `flip` (horizontal), `polar` (pie, donut, radar), `facet=column` (small multiples on shared axes), `bare` (sparkline) |
 | Functions | On y: `sum`, `count()`, `mean`, `median`, `min`, `max`, `waterfall`. On x: `bin(column)` |
 | Period over period | `y=change(column)` is each value minus the one before it along x; `y=growth(column)` is the same in percent. A second number looks further back: `growth(sales, 7)` on daily rows is week over week |
+| Along x | `running(column)` is the total so far, `rolling(column, 7)` the mean of the last 7 values, `share(column)` the percentage of the series total, `index(column)` the value against the first one, which is 100 |
 | Chart names | `pie`, `donut`, `radar`, `histogram`, `heatmap`, `boxplot`, `waterfall`, `lollipop`, `scatter`, `bubble`, `sparkline`: each is short for marks you could write out |
-| Charts with their own layout | `funnel x=stage y=users`, `gauge y=score`, `treemap x=name y=size color=group`, `sankey from=source to=target y=amount` |
+| Charts with their own layout | `funnel x=stage y=users`, `gauge y=score`, `treemap x=name y=size color=group`, `sankey from=source to=target y=amount`, `stat x=metric y=value y2=previous` (number tiles that say how far each moved) |
 | Reference lines | `rule y=280 "Target"` |
-| Notes | `trend` fits a straight line through a mark; `callout x=2026-04 "Launch"` rings the mark at that x and names it |
+| Notes | `trend` fits a straight line through a mark; `callout x=2026-04 "Launch"` rings the mark at that x and names it; `rule x=2026-04 "Launch"` draws a marker across the plot; `band x=2026-03..2026-05 "Promotion"` or `band y=80..100 "Target"` shades a range |
 | Data | Rows inside the chart, or a named `data` block shared by several charts |
-| Types | Numbers (`$1,200`, `45%`, `1.2k`), ISO dates (`2026`, `2026-03`, `2026-03-09`), text; decided per column |
+| Types | Numbers (`$1,200`, `45%`, `1.2k`), ISO dates (`2026`, `2026-03`, `2026-03-09`), text; decided per column. A column where every cell carries the same currency sign or `%` shows it on the axis, the labels and the tooltips |
+| Heatmaps | One colour, light to dark; two colours that meet at zero when the values fall on both sides of it (a correlation matrix) |
 | Scales | `scale y domain=0..500`, `scale y zero=true`, `scale y log` |
 | Themes | `@theme light`, `dark`, `auto` |
 | Palettes | `@palette sunset`, `lagoon`, `forest`, `berry`, `iris`: the same eight colours in another order, so a chart opens on a different one. Every order is checked to keep neighbouring colours apart for colour-vision deficiencies, in light and dark |
 | Problems | 20-odd codes such as `unknown_field` (with the nearest column name), `truncated_bar_axis`, `log_bar_axis`, `too_many_series`, `implicit_sum` |
 
-The [gallery](docs/gallery.md) shows 34 chart forms, each with the text that draws it. A test redraws every one and compares it byte for byte.
+The [gallery](docs/gallery.md) shows 41 chart forms, each with the text that draws it. A test redraws every one and compares it byte for byte.
 
 A few of them:
 
@@ -79,7 +81,28 @@ A few of them:
 | ![Donut](docs/gallery/donut.svg) | ![Heatmap](docs/gallery/heatmap.svg) |
 | ![Waterfall](docs/gallery/waterfall.svg) | ![Box plot](docs/gallery/boxplot.svg) |
 
-Not yet: bands, events and highlights, diverging colour scales, stat tiles and grids, table binding, the browser runtime (streaming, cross-filter), plugins for markdown tools other than markdown-it, a colour of your choice for one series.
+Not yet: highlights, grids of charts, table binding, streaming, filtering one chart by a selection in another, plugins for markdown tools other than markdown-it, a colour of your choice for one series, density and violin plots, error-bar caps, maps.
+
+## Explore a chart: tooltips, zoom, legend
+
+The SVG is complete on its own. For a page that can run a script there is an optional layer, `markplot/runtime`, with no dependencies:
+
+```js
+import { mount } from 'markplot/runtime';
+const chart = mount(document.querySelector('#chart'), source, { theme: 'auto' });
+chart.update(newSource); // redraw when the text changes
+```
+
+| A reader can | How |
+| --- | --- |
+| Read exact values | Hover or tap. On a chart with an x axis the tooltip lists every series at that x; on a scatter, pie, treemap or heatmap it names the mark |
+| Sum a range | Drag across the plot: the tooltip shows the count, total, average, lowest and highest of what the drag covers |
+| Zoom and pan | Release the drag to zoom in. Buttons (and `+`, `-`, shift-arrows) zoom and pan; double-click or `Escape` shows everything. The y axis follows what is in view |
+| Compare charts | Charts in one block that run along the same column zoom together, a line chart and a bar chart included |
+| Switch a series off | Click its legend entry. Colours stay with their series |
+| Use the keyboard | Tab to the chart, then arrow keys walk along x and announce each place |
+
+None of this changes the text. The runtime redraws with `render(source, { view })`, where a view is `{ [chartId]: { x: [from, to], hide: [names] } }`, so a server can draw the same zoomed picture. The hit testing is exported too (`hoverAt`, `brushRange`, `brushSummary`, `nextRange`) for hosts that want their own tooltip.
 
 ## Use with AI
 
@@ -147,9 +170,12 @@ Other projects do parts of this, and some do them better.
 | You write | Lines of text | JSON | JSON (Observable Plot options) | Positional arrays |
 | Drawn by | Its own renderer | Vega-Lite, ECharts, Chart.js or Plotly | Observable Plot and d3 | Mermaid |
 | Dependencies | None | Many | Plot, d3 | Mermaid |
-| Chart range today | 8 marks, 34 forms in the gallery | 52 chart types, maps, dashboards | All of Plot | Bar and line |
+| Chart range today | 8 marks, 41 forms in the gallery | 52 chart types, maps, dashboards | All of Plot | Bar and line |
+| Exploring a chart | Optional runtime: tooltips, drag to sum and zoom, linked zoom, legend switch, keyboard | What the chosen backend offers, which with Plotly or ECharts is more: selections that filter other charts, lasso, 3D | Plot's tooltips and crosshair | Static picture |
+| Without a script | The full static chart; a server can draw a zoomed view | Needs its backend's script | Needs Plot's script | Needs Mermaid's script |
+| Comment addresses | Every layer, series and mark | No | No | No |
 
-Flint is far ahead on range, data sources and tooling. markplot's bet is different: a readable text grammar, a renderer of its own with a script-free guarantee, and a stable address on every layer, series and mark, so that an app can pin a comment thread to a bar and keep it there when the data changes.
+Flint is far ahead on range, data sources and tooling, and its backends go further on interaction. markplot's bet is different: a readable text grammar, a renderer of its own with a script-free guarantee, and a stable address on every layer, series and mark, so that an app can pin a comment thread to a bar and keep it there when the data changes.
 
 ## Licence
 

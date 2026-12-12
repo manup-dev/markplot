@@ -14,11 +14,11 @@ const entry = (r, address) => r.anchors.entries.find((e) => e.address === addres
 test('change() and growth() compare each value with the one before it, per series', () => {
   let p = plan(`chart "T"\n${WEEKS}  bar x=w y=change(v) color=g dodge\n`).plan;
   assert.deepEqual(p.layers[0].items.map((i) => [i.x, i.series, i.value]), [['2026-01-12', 0, 20], ['2026-01-12', 1, 0], ['2026-01-19', 0, -30], ['2026-01-19', 1, -50], ['2026-01-26', 0, 45], ['2026-01-26', 1, 20]]);
-  assert.deepEqual([p.x.keys.length, p.y.label, p.y.unit], [3, 'Change in v', '']); // the first week has nothing before it
+  assert.deepEqual([p.x.keys.length, p.y.label, p.y.suf], [3, 'Change in v', '']); // the first week has nothing before it
   p = plan(`chart "T"\n${WEEKS}  line x=w y=growth(v) color=g\n`).plan;
   // b goes 50, 50, 0, 20: growth from zero is not a number, so that point is left out
   assert.deepEqual(p.layers[0].items.map((i) => [i.series, i.value]), [[0, 20], [1, 0], [0, -25], [1, -100], [0, 50]]);
-  assert.deepEqual([p.y.label, p.y.unit], ['Change in v (%)', '%']);
+  assert.deepEqual([p.y.label, p.y.suf], ['Change in v (%)', '%']);
   p = plan(`chart "T"\n${WEEKS}  bar x=w y=pct_change(v,2) color=g\n`).plan;
   assert.deepEqual(p.layers[0].items.filter((i) => i.series === 0).map((i) => [i.x, i.value]), [['2026-01-19', -10], ['2026-01-26', 12.5]]);
   const r = render(`chart "T"\n${D(['w, v', 'a, 100', 'b, 150'])}  bar x=w y=growth(v)\n`);

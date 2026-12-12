@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
-<meta name="description" content="Write a chart as a few lines of text and see it drawn as static SVG. Click any bar or point to see its address.">
+<meta name="description" content="Write a chart as a few lines of text and see it drawn as SVG. Hover, zoom and switch series off; click any bar or point to see its address.">
 <title>markplot playground</title>
 <link rel="stylesheet" href="app.css">
 </head>
@@ -44,6 +44,7 @@
       <button role="tab" id="tab-data" aria-selected="false" aria-controls="view-data" type="button">Data</button>
       <button role="tab" id="tab-svg" aria-selected="false" aria-controls="view-svg" type="button">SVG</button>
       <span id="theme-note" class="muted note" hidden>Theme set by @theme in the text</span>
+      <span id="zoom-note" class="muted note" hidden>Zoomed: double-click the chart or press Reset to see everything</span>
       <span id="size" class="muted"></span>
     </div>
     <div id="view-chart" role="tabpanel" aria-labelledby="tab-chart" class="view chart"></div>
@@ -51,7 +52,7 @@
     <pre id="view-svg" role="tabpanel" aria-labelledby="tab-svg" class="view svg" hidden tabindex="0"></pre>
 
     <aside id="mark" class="mark" aria-live="polite">
-      <p class="hint">Click a bar, point, line or the chart itself. Every mark has an address made from its data, so a comment or a link can stay on it while the numbers change.</p>
+      <p class="hint">Hover for values, drag across a chart to zoom in, click a legend entry to switch a series off. Click a bar, point or line for its address: it is made from the data, so a comment or a link can stay on it while the numbers change.</p>
     </aside>
   </section>
 </main>

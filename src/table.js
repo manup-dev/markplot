@@ -7,7 +7,7 @@ import { formatNumber } from './scale.js';
 
 export const TABLE_ROWS = 200;
 
-const measure = (layer) => (layer.delta ? `change in ${layer.yField}${layer.delta === 'growth' ? ' (%)' : ''}` : layer.range && layer.yField ? `${layer.yField} to ${layer.y2Field}` : layer.box ? `median ${layer.yField}` : layer.yField || (layer.stat === 'count' ? 'count' : 'value'));
+const measure = (layer) => (layer.window && !layer.delta ? layer.measure.toLowerCase() : layer.delta ? `change in ${layer.yField}${layer.delta === 'growth' ? ' (%)' : ''}` : layer.range && layer.yField ? `${layer.yField} to ${layer.y2Field}` : layer.box ? `median ${layer.yField}` : layer.yField || (layer.stat === 'count' ? 'count' : 'value'));
 
 /** { columns: string[], rows: string[][], more: number } for the plans of one chart (several when faceted). */
 export function tableOf(plans) {

@@ -533,6 +533,142 @@ chart "Weekly sign-ups"
   callout x=2026-02-23 "Launch"
 ```
 
+## Running total
+
+running(column) adds up as it goes along x. With a rule it shows when a target is reached.
+
+![Running total](gallery/running.svg)
+
+```markplot
+chart "Sign-ups so far"
+  data
+    week, signups
+    2026-01-05, 310
+    2026-01-12, 335
+    2026-01-19, 322
+    2026-01-26, 368
+    2026-02-02, 291
+    2026-02-09, 340
+    2026-02-16, 385
+    2026-02-23, 472
+  area x=week y=running(signups)
+  rule y=1500 "Quarter goal"
+```
+
+## Moving average
+
+rolling(column, 3) is the mean of the last three values: the noise goes, the direction stays.
+
+![Moving average](gallery/rolling.svg)
+
+```markplot
+chart "Weekly sign-ups, smoothed"
+  data
+    week, signups
+    2026-01-05, 310
+    2026-01-12, 335
+    2026-01-19, 322
+    2026-01-26, 368
+    2026-02-02, 291
+    2026-02-09, 340
+    2026-02-16, 385
+    2026-02-23, 472
+  bar x=week y=signups
+  line x=week y=rolling(signups, 3) "3-week average"
+```
+
+## Indexed to 100
+
+index(column) sets each series to 100 at its first value, so series of different sizes can be compared by growth.
+
+![Indexed to 100](gallery/index.svg)
+
+```markplot
+chart "Revenue since January, indexed"
+  line x=month y=index(revenue) color=region
+  rule y=100
+```
+
+## Share of total
+
+share(column) is each value as a percentage of its series total.
+
+![Share of total](gallery/share.svg)
+
+```markplot
+chart "Where users come from" flip
+  data
+    language, users
+    Python, 51
+    JavaScript, 62
+    Go, 14
+    Rust, 13
+    Kotlin, 9
+  bar x=language y=share(users) sort=-y
+```
+
+## Marker and shaded range
+
+rule x=value "Text" marks a place on x; band x=from..to "Text" shades a stretch of it; band y=low..high shades a range of values.
+
+![Marker and shaded range](gallery/band.svg)
+
+```markplot
+chart "Weekly sign-ups"
+  data
+    week, signups
+    2026-01-05, 310
+    2026-01-12, 335
+    2026-01-19, 322
+    2026-01-26, 368
+    2026-02-02, 291
+    2026-02-09, 340
+    2026-02-16, 385
+    2026-02-23, 472
+  line x=week y=signups
+  band x=2026-02-02..2026-02-16 "Campaign"
+  rule x=2026-02-23 "Launch"
+```
+
+## Heatmap around zero
+
+When values fall on both sides of zero, a heatmap uses two colours that meet at zero: a correlation matrix, or change against a baseline.
+
+![Heatmap around zero](gallery/heatmap-diverging.svg)
+
+```markplot
+chart "How the measures move together"
+  data
+    a, b, r
+    Price, Price, 1
+    Price, Demand, -0.72
+    Price, Returns, 0.18
+    Demand, Price, -0.72
+    Demand, Demand, 1
+    Demand, Returns, -0.31
+    Returns, Price, 0.18
+    Returns, Demand, -0.31
+    Returns, Returns, 1
+  heatmap x=a y=b color=r
+```
+
+## Stat tiles
+
+One number per tile. y2 is an earlier value: the tile says how far the number moved from it. Each cell keeps its own unit.
+
+![Stat tiles](gallery/stat.svg)
+
+```markplot
+chart "This quarter"
+  data
+    metric, value, previous
+    Revenue, $48200, $41000
+    New customers, 312, 340
+    Churn, 2.1%, 2.4%
+    Average deal, $1540, $1540
+  stat x=metric y=value y2=previous
+```
+
 ## Funnel
 
 One bar per stage, in the order written, with the share that made it from the stage before.

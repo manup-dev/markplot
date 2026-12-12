@@ -5,10 +5,11 @@ import { paintCells } from './paint-cells.js';
 import { paintFunnel, paintGauge } from './paint-shapes.js';
 import { paintTreemap } from './paint-treemap.js';
 import { paintSankey } from './paint-sankey.js';
-import { PAD, FONT, paintHeader } from './paint-parts.js';
+import { paintStat } from './paint-stat.js';
+import { PAD, FONT, paintHeader, shifted } from './paint-parts.js';
 import { fitText } from './measure.js';
 
-const SHAPE = { funnel: paintFunnel, gauge: paintGauge, treemap: paintTreemap, sankey: paintSankey };
+const SHAPE = { funnel: paintFunnel, gauge: paintGauge, treemap: paintTreemap, sankey: paintSankey, stat: paintStat };
 
 export function paintPlan(plan, opts = {}) {
   if (plan.shape) return SHAPE[plan.shape](plan, opts);
@@ -19,9 +20,10 @@ export function paintPlan(plan, opts = {}) {
 
 export function paintFacets(chart, facets, { width = 640 } = {}) {
   const first = facets.find((f) => f.plan).plan;
-  const head = paintHeader({ title: chart.title, series: first.series }, width);
+  const head = paintHeader({ title: chart.title, id: chart.id, series: first.series }, width);
   const ops = [...head.ops];
   const hits = [];
+  const frames = [];
   let top = head.top;
   const pie = first.polar && first.layers[0].mark === 'bar';
   const label = first.cells || pie || first.shape ? '' : first.y.label;
@@ -37,9 +39,10 @@ export function paintFacets(chart, facets, { width = 640 } = {}) {
       : paintError(`${f.name}: ${f.error || 'This panel could not be drawn.'}`, { width: w })));
     row.forEach((p, k) => {
       ops.push({ op: 'group', cls: 'mp-facet', tx: k * (w + gap), ty: top, ops: p.ops });
+      for (const f of p.frames || []) frames.push(shifted(f, k * (w + gap), top));
       for (const h of p.hits || []) hits.push({ ...h, box: [h.box[0] + k * (w + gap), h.box[1] + top, h.box[2], h.box[3]], pin: [h.pin[0] + k * (w + gap), h.pin[1] + top] });
     });
     top += Math.max(...row.map((p) => p.height));
   }
-  return { ops, width, height: Math.round(top + 4), hits };
+  return { ops, width, height: Math.round(top + 4), hits, frames, legend: head.legend };
 }

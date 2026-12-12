@@ -21,7 +21,7 @@ export function fitLine(pts) {
 }
 
 export function planNotes(chart, planned, env) {
-  const { kind, xKeys, binned, seriesNames, diags } = env;
+  const { kind, xKeys, binned, seriesNames, diags, fullKeys, quiet } = env;
   const out = [];
   const warn = (n, col, message) => diags.push(diag(n.line, col || n.col, 'annotation_target_missing', 'warn', message));
   const order = kind === 'band' ? new Map(xKeys.map((k, i) => [k, i])) : null;
@@ -64,10 +64,47 @@ export function planNotes(chart, planned, env) {
       continue;
     }
 
+    const place = (text) => (kind === 'band' ? (order.has(text) ? text : null) : kind === 'time' ? parseDate(text) : parseNumber(text));
+    // Zoomed in, a note may name a place that is only out of view; that is not a mistake in the text.
+    const away = (text) => !!quiet && (kind !== 'band' || (fullKeys || []).includes(text));
+    const has = kind === 'band' && xKeys.length ? ` It has: ${xKeys.slice(0, 8).join(', ')}${xKeys.length > 8 ? ', …' : ''}.` : '';
+
+    if (n.kind === 'event') {
+      const at = place(n.x);
+      if (at === null) { if (!away(n.x)) warn(n, n.xCol, `Nothing on the x axis is "${n.x}".${has}`); continue; }
+      out.push({ kind: 'event', x: at, label: n.label, stem: n.id || slug(n.label) || 'event', text: n.x, line: n.line });
+      continue;
+    }
+    if (n.kind === 'band') {
+      const axis = n.x !== null ? 'x' : n.y !== null ? 'y' : null;
+      const raw = axis ? n[axis] : '';
+      const cut = raw.indexOf('..');
+      if (cut < 1 || cut + 2 >= raw.length) { diags.push(diag(n.line, n.col, 'bad_value', 'error', 'band shades a range on x or y: band x=2026-02..2026-04 "Promotion" or band y=80..100 "Target"')); continue; }
+      const a = raw.slice(0, cut); const b = raw.slice(cut + 2);
+      let from; let to;
+      if (axis === 'y') { from = parseNumber(a); to = parseNumber(b); } else if (kind === 'band') {
+        const all = fullKeys || xKeys;
+        const ia = all.indexOf(a); const ib = all.indexOf(b);
+        if (ia >= 0 && ib >= 0) {
+          const seen = xKeys.filter((k) => { const i = all.indexOf(k); return i >= Math.min(ia, ib) && i <= Math.max(ia, ib); });
+          if (!seen.length) continue; // out of view
+          from = seen[0]; to = seen[seen.length - 1];
+        } else { from = null; to = null; }
+      } else { from = place(a); to = place(b); }
+      if (from === null || to === null) {
+        if (axis === 'y') diags.push(diag(n.line, n.yCol, 'bad_value', 'error', 'On y, a band runs between two numbers: band y=80..100 "Target"'));
+        else warn(n, n.xCol, `The x axis has no "${from === null && (kind !== 'band' || !(fullKeys || xKeys).includes(a)) ? a : b}".${has}`);
+        continue;
+      }
+      if (kind !== 'band' || axis === 'y') { if (from > to) [from, to] = [to, from]; }
+      out.push({ kind: 'band', axis, from, to, label: n.label, stem: n.id || slug(n.label) || 'band', text: `${a} to ${b}`, line: n.line });
+      continue;
+    }
+
     // callout
     if (n.x === null) { diags.push(diag(n.line, n.col, 'missing_channel', 'error', 'callout needs x=, the place on the x axis it points at: callout x=2026-04 "Launch"')); continue; }
     const xv = kind === 'band' ? (order.has(n.x) ? n.x : null) : kind === 'time' ? parseDate(n.x) : parseNumber(n.x);
-    if (xv === null) { warn(n, n.xCol, `Nothing on the x axis is "${n.x}".${kind === 'band' && xKeys.length ? ` It has: ${xKeys.slice(0, 8).join(', ')}${xKeys.length > 8 ? ', …' : ''}.` : ''}`); continue; }
+    if (xv === null) { if (!away(n.x)) warn(n, n.xCol, `Nothing on the x axis is "${n.x}".${has}`); continue; }
     let s = -1;
     if (n.color !== null) {
       s = seriesNames.indexOf(n.color);
@@ -93,7 +130,7 @@ export function planNotes(chart, planned, env) {
         }
         break;
       }
-      if (yv === null) { warn(n, n.xCol, `No mark is drawn at x=${n.x}${s >= 0 ? ` for ${n.color}` : ''}. Add y= to place the callout yourself.`); continue; }
+      if (yv === null) { if (quiet) continue; warn(n, n.xCol, `No mark is drawn at x=${n.x}${s >= 0 ? ` for ${n.color}` : ''}. Add y= to place the callout yourself.`); continue; }
     }
     out.push({ kind: 'callout', dip, series: s, x: xv, y: yv, label: n.label, stem: n.id || slug(n.label) || 'callout', value: yv, text: formatNumber(yv), line: n.line });
   }

@@ -42,14 +42,14 @@ chart "Title" [flip] [polar] [bare] [facet=column] [cols=N] [data=name] [#id]
   data
     column, column, column      first row names the columns
     value, value, value         one row per line, comma separated (CSV; quote a cell that holds a comma)
-  <mark> x=column y=column ...  one line per mark; several marks draw over each other
+  <mark> x=column y=column ...  one line per mark; several marks draw over each other; a mark with no color= on a chart that has one is its own series
 Indent with spaces, one step per level. Text goes in double quotes; escape \\" and \\\\. // starts a comment.
 A block may hold several charts; they are drawn top to bottom. Every chart needs a title in quotes.
 To share rows between charts, put a named block above them (data sales, rows indented) and write data=sales on each chart line. With one named block and no data= the chart uses it.
 Headers go on their own lines above the first chart: @theme light|dark|auto, @palette ${PALETTE_NAMES.join('|')}.
 
 DATA
-A column is numbers (1200, $1,200, 45%, 1.2k), dates (2026, 2026-03, 2026-03-09) or text; this is decided per column, so do not mix them in one column. Write dates in that ISO form. Leave a cell empty when a value is missing.
+A column is numbers (1200, $1,200, 45%, 1.2k), dates (2026, 2026-03, 2026-03-09) or text; this is decided per column, so do not mix them in one column. A column where every cell carries the same sign ($, €, £, %) shows it on the axis. Write dates in that ISO form. Leave a cell empty when a value is missing.
 Use long rows: one row per observation, with a column for the series (month, region, revenue), not one column per series.
 
 MARKS
@@ -69,7 +69,7 @@ On the chart line: flip makes bars horizontal (use it for long category names); 
 
 FUNCTIONS (on y)
 ${STATS.map((s) => (s === 'count' ? 'count()' : `${s}(column)`)).join(', ')}. When several rows share an x, plain y=column adds them up and says so; write the function to be explicit.
-${DELTAS.join(' and ')}: y=change(column) is each value minus the one before it along x; y=growth(column) is the same in percent. A second number looks further back: growth(sales, 7) on daily rows is week over week. Only on bar, line, area and point.
+Along x, within each series (${DELTAS.join(', ')}), only on bar, line, area and point: change(column) is each value minus the one before it and growth(column) the same in percent (a second number looks further back: growth(sales, 7) on daily rows is week over week); running(column) is the total so far; rolling(column, 7) is the mean of the last 7 values; share(column) is the percentage of the series total; index(column) sets the first value to 100.
 On x: bin(column) groups a number column into ranges.
 
 CHART NAMES
@@ -85,14 +85,17 @@ These have a layout of their own; such a chart takes that one mark and nothing e
   gauge y=score                            one dial; gauge x=service y=uptime draws up to 6. Add scale y domain=80..100 and rule y=99 "Target"
   treemap x=service y=spend color=team     tiles sized by y, grouped by color
   sankey from=source to=target y=people    one row per link; a name on both sides is one node; no loops
+  stat x=metric y=value y2=previous        one tile per row: the number, and how far it moved from y2 (an earlier value); each cell keeps its own unit
 
 NOTES AND SCALES (lines inside a chart)
   trend                                    a straight line fitted through each series (through the totals when stacked)
   callout x=2026-03 "Launch"               rings the mark drawn at that x and writes the text; x must be a value on the axis; y=number places it by hand; color=North picks a series
+  rule x=2026-03 "Launch"                  a marker across the plot at one x value
+  band x=2026-03..2026-05 "Promotion"      shades a stretch of x; band y=80..100 "Target" shades a range of values
   scale y domain=0..500                    fix the axis range
   scale y zero=false                       let a line or point axis start away from zero (bars always start at zero)
   scale y log                              a log axis, for line and point
-${NOTES.join(' and ')} do not go on pie, radar, heatmap, sparkline or the charts with their own layout.
+${NOTES.join(', ')} and rule x= do not go on pie, radar, heatmap, sparkline or the charts with their own layout. A heatmap whose values cross zero (a correlation) is drawn in two colours that meet at zero.
 
 EXAMPLE
 \`\`\`markplot
@@ -105,7 +108,7 @@ ${CONTRACT_SHARED}
 \`\`\`
 
 CHOOSING A CHART
-Compare categories: bar (flip when names are long, sort=-y unless the order means something). Change over time: line, or bar for a few periods. Parts of a whole: stacked bar, or pie or donut with at most 5 slices. Share over time: bar or area with stack=percent. Two numbers against each other: point. Spread: histogram or boxplot. Steps that lose people: funnel. Progress to a target: gauge, or bar with a rule. Sizes inside groups: treemap. Flows between stages: sankey. Period over period: bar with y=growth(column).
+Compare categories: bar (flip when names are long, sort=-y unless the order means something). Change over time: line, or bar for a few periods. Parts of a whole: stacked bar, or pie or donut with at most 5 slices. Share over time: bar or area with stack=percent. Two numbers against each other: point. Spread: histogram or boxplot. Steps that lose people: funnel. Progress to a target: gauge, or bar with a rule. Sizes inside groups: treemap. Flows between stages: sankey. Period over period: bar with y=growth(column). Total so far: area with y=running(column). Noisy series: add a line with y=rolling(column, 7). Series of different sizes: line with y=index(column). Headline numbers: stat. Readers can hover for exact values, so do not add a text mark for every number.
 
 RULES
 1. Use only the words listed here. Unknown marks and channels are errors, and there are no colour, font or size settings.

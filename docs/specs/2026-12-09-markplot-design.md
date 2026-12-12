@@ -277,6 +277,17 @@ An anchor is what the host stores with a comment: an ordered list of addresses f
 | `orphaned` | Key no longer in data | Fall back to the next address in the list; keep the snapshot text |
 
 A value change never hides a comment. The snapshot is used to detect drift and is never part of the key.
+### 5.3.4 Added 2026-12-12: exploring a chart, and the forms analysts ask for
+
+- **Views.** `render(source, { view })` takes `{ [chartId]: { x: [from, to], hide: [names] } }`: a stretch of x and the series switched off. A view is applied after sums, stacks and along-x functions are worked out, so zooming never changes a value, only what is shown; the y axis is then fitted to what is in view. Trend lines are fitted to the marks in view. Unknown ids, places and names are ignored, and a view that would leave nothing is ignored. Histograms and polar charts do not zoom.
+- **The anchor map says where things are.** `frames` (each plot box and how x runs across it) and `legend` (each entry's box) join `entries`, and a mark on axes carries its `x`. `src/explore.js` is pure and turns a pointer position into data: `hoverAt`, `brushRange`, `brushSummary`, `nextRange`, `linkedCharts`, `rangeFor`.
+- **Runtime, first part (section 11).** `markplot/runtime` exports `mount(host, source, options)`: tooltips, a guide across the series at one x, a drag that sums what it covers and zooms on release, zoom and pan buttons, a legend that switches series off, keyboard steps with a live region. Charts in a block on the same x column zoom together. Streaming, patching by address and named selections (11.1 to 11.3) are not built; the runtime redraws the whole SVG.
+- **Along x.** `running`, `rolling(col, n)`, `share` and `index` join `change` and `growth` (`src/window.js`).
+- **Units.** A number column whose every filled cell carries the same currency sign or `%` keeps it on the axis, tip labels, tooltips and the data table.
+- **Annotations (section 9).** `rule x=value "Text"` is the vertical marker (the `event` of section 9, written as a rule) and `band x=a..b` / `band y=a..b` the shaded range. `tone=` and `highlight` are not built.
+- **Stat tiles (section 5.5), as a chart.** `stat x=metric y=value y2=previous` inside a `chart` draws one tile per row, each with its own unit and how far it moved from `y2`. The direction is a triangle and a sign, not a colour. The `grid` block and `stat` as a block of its own are not built.
+- **Heatmap around zero.** Values on both sides of zero use two hues meeting at a neutral zero on a symmetric scale.
+- **Series naming.** A mark's text in quotes names it in the legend. A mark with no `color=` on a chart that has one is a series of its own instead of borrowing the first series' colour.
 
 Hit testing for hosts: `anchorAt(map, x, y)` returns the nearest addresses within a radius, as a list when marks coincide. Pins and threads are drawn by the host as HTML over the SVG; the renderer never receives comment data.
 

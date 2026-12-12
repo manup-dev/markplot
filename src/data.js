@@ -39,6 +39,17 @@ export function parseNumber(text) {
   return Number.isFinite(v) ? v : null;
 }
 
+// "$1,200" → "$", "45%" → "%", "(€30)" → "€", anything else → "".
+function unitOf(text) {
+  let s = String(text).trim();
+  if (s.startsWith('(') && s.endsWith(')')) s = s.slice(1, -1).trim();
+  if (s.startsWith('-') || s.startsWith('+')) s = s.slice(1);
+  if (s && CURRENCY.includes(s[0])) return s[0];
+  return s.endsWith('%') ? '%' : '';
+}
+
+const asUnit = (u) => (u === '%' ? { pre: '', suf: '%' } : u ? { pre: u, suf: '' } : null);
+
 // ISO only: yyyy, yyyy-mm, yyyy-mm-dd. Returns UTC milliseconds.
 export function parseDate(text) {
   const s = String(text).trim();
@@ -70,10 +81,13 @@ export function typeData(raw) {
     let allDate = true;
     let allYear = true;
     let grain = 'year';
+    let unit; // the currency sign or % that every filled cell carries, else none
     for (const r of rawRows) {
       const cell = r[c];
       if (cell === '' || cell == null) continue;
       filled++;
+      const u = unitOf(cell);
+      unit = unit === undefined || unit === u ? u : '';
       if (allNum && parseNumber(cell) === null) allNum = false;
       if (allDate) {
         if (parseDate(cell) === null) allDate = false;
@@ -89,7 +103,11 @@ export function typeData(raw) {
     let type = 'category';
     if (filled && allDate && (!allNum || allYear)) type = 'date';
     else if (filled && allNum) type = 'number';
-    return { name, type, grain: type === 'date' ? grain : null, yearLike: type === 'date' && allNum };
+    const out = { name, type, grain: type === 'date' ? grain : null, yearLike: type === 'date' && allNum };
+    if (type === 'number' && unit) out.unit = asUnit(unit);
+    // A column of mixed measures (a table of metrics) keeps each cell's own unit, for charts that show one number at a time.
+    else if (type === 'number' && unit === '') out.cellUnits = rawRows.map((r) => asUnit(unitOf(r[c] == null ? '' : r[c])));
+    return out;
   });
   const rows = rawRows.map((r) => {
     const o = {};
