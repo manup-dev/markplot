@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { render, CHART_TYPES } from '../../src/index.js';
+import { render, CHART_TYPES, AI_CONTRACT } from '../../src/index.js';
 import { encodeShare, decodeShare, MAX_TEXT } from '../share.js';
 import { pinAt, pinReport, entryAt } from '../pin.js';
+import { setHeader } from '../headers.js';
 
 const TICKETS = (open) => `chart "Tickets"\n  data\n    channel, status, tickets\n    Email, Open, 120\n    Chat, Open, ${open}\n  bar x=channel y=tickets color=status stack\n`;
 const CHAT = 'tickets/bar?channel=Chat&status=Open';
@@ -55,11 +56,29 @@ test('the build is self-contained: nothing in dist reaches outside it, and the p
   const dir = fileURLToPath(new URL('..', import.meta.url));
   execFileSync(process.execPath, ['build.mjs'], { cwd: dir });
   const dist = dir + 'dist/';
-  for (const f of ['index.html', 'app.js', 'app.css', 'share.js', 'pin.js', 'src/index.js']) assert.ok(existsSync(dist + f), f);
+  for (const f of ['index.html', 'app.js', 'app.css', 'share.js', 'pin.js', 'headers.js', 'llms.txt', 'src/index.js']) assert.ok(existsSync(dist + f), f);
   for (const f of readdirSync(dist).filter((n) => /\.(js|html|css)$/.test(n))) assert.doesNotMatch(readFileSync(dist + f, 'utf8'), /['"]\.\.\//, f);
   const page = readFileSync(dist + 'index.html', 'utf8');
   assert.match(page, /Content-Security-Policy" content="default-src 'none'; script-src 'self';/);
   assert.doesNotMatch(page, /github\.com\/REPO/);
   assert.doesNotMatch(page, /<script(?![^>]*src="app\.js")/);
   assert.doesNotMatch(readFileSync(dist + 'app.js', 'utf8') + page, /https?:\/\/(?!github\.com\/manup-dev\/markplot|www\.w3\.org\/2000\/svg)/);
+});
+
+test('choosing a palette writes one header line, and the default removes it', () => {
+  const text = 'chart "T"\n  data\n    a, b\n    x, 1\n  bar x=a y=b\n';
+  const sunset = setHeader(text, 'palette', 'sunset');
+  assert.equal(sunset, `@palette sunset\n${text}`);
+  assert.equal(render(sunset).doc.headers.palette, 'sunset');
+  assert.equal(setHeader(setHeader(`@theme dark\n${sunset}`, 'palette', 'berry'), 'palette', 'forest'), `@palette forest\n@theme dark\n${text}`);
+  assert.equal(setHeader(sunset, 'palette', ''), text);
+});
+
+test('llms.txt carries the whole language and the page offers it', () => {
+  const dir = fileURLToPath(new URL('..', import.meta.url));
+  const llms = readFileSync(dir + 'dist/llms.txt', 'utf8');
+  assert.ok(llms.startsWith('# markplot\n'));
+  assert.ok(llms.includes(AI_CONTRACT));
+  const page = readFileSync(dir + 'dist/index.html', 'utf8');
+  for (const id of ['id="ai"', 'id="theme"', 'id="palette"', 'href="llms.txt"']) assert.ok(page.includes(id), id);
 });

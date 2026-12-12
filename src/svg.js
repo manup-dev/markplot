@@ -1,6 +1,6 @@
 // Drawing ops to SVG. The only module that writes markup.
 // Everything an author wrote passes through esc(); numbers are coerced; colours are tokens.
-import { THEMES, TOKENS } from './theme.js';
+import { THEMES, TOKENS, PALETTES } from './theme.js';
 
 export function esc(str) {
   let out = '';
@@ -14,7 +14,9 @@ export function esc(str) {
 }
 
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? String(Math.round(n * 100) / 100) : '0'; };
-const token = (t) => (TOKENS.includes(t) ? t : 'ink');
+// The palette in use: series slot i is drawn in hue order[i]. Chrome tokens are untouched.
+let order = PALETTES.default;
+const token = (t) => (!TOKENS.includes(t) ? 'ink' : t.length === 2 && t[0] === 's' ? `s${order[Number(t[1])]}` : t);
 // In 'host' mode nothing depends on a stylesheet: each element carries its light colour as an attribute
 // (for readers that drop styles, such as e-book apps) and a style that lets the page override it.
 let inline = false;
@@ -79,7 +81,12 @@ function css(mode) {
 }
 
 // panels: [{ops, width, height}] stacked top to bottom in one picture.
-export function toSvg(panels, { theme = 'light', title = '', desc = '' } = {}) {
+export function toSvg(panels, opts = {}) {
+  order = Object.hasOwn(PALETTES, opts.palette) ? PALETTES[opts.palette] : PALETTES.default;
+  try { return draw(panels, opts); } finally { order = PALETTES.default; }
+}
+
+function draw(panels, { theme = 'light', title = '', desc = '' } = {}) {
   const mode = theme === 'dark' || theme === 'auto' || theme === 'host' ? theme : 'light';
   const width = Math.max(1, ...panels.map((p) => p.width));
   const gap = 8;

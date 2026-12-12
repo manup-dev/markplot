@@ -2,6 +2,7 @@
 import { lexLine } from './lex.js';
 import { splitCsv } from './csv.js';
 import { LIMITS, diag, sortDiags } from './limits.js';
+import { PALETTE_NAMES } from './theme.js';
 
 export const MARKS = ['bar', 'line', 'area', 'point', 'cell', 'rule', 'text', 'box'];
 export const CHANNELS = ['x', 'y', 'color', 'size', 'y2', 'label'];
@@ -27,7 +28,7 @@ export const SUGAR = {
   sparkline: { mark: 'line', bare: true },
   funnel: { mark: 'funnel' }, gauge: { mark: 'gauge' }, treemap: { mark: 'treemap' }, sankey: { mark: 'sankey' },
 };
-const HEADERS = { theme: ['light', 'dark', 'auto'], dir: ['ltr', 'rtl'] };
+const HEADERS = { theme: ['light', 'dark', 'auto'], palette: PALETTE_NAMES, dir: ['ltr', 'rtl'] };
 // Words the language will take later. Naming them gives a clearer message than "unknown".
 const LATER = ['band', 'label', 'event', 'highlight', 'link', 'grid', 'stat', 'table', 'select', 'field', 'writes'];
 
@@ -275,6 +276,7 @@ function run(source) {
       else if (t.t === 'kv' && t.k === 'curve') diags.push(diag(lineNo, t.col, 'bad_value', 'warn', 'curve takes one of: linear, step, smooth.'));
       else if (t.t === 'kv' && t.k === 'bins' && Number(t.v) >= 2) bins = Number(t.v);
       else if (t.t === 'label' && !layer.label) layer.label = t.v;
+      else if (t.t === 'id' && t.v && word === 'rule') layer.id = slug(t.v);
       else if (t.t === 'word' && t.v === 'total') layer.total = true;
       else if (t.t === 'kv') diags.push(diag(lineNo, t.col, 'unknown_channel', 'error', `Unknown channel "${t.k}". Channels are: ${CHANNELS.join(', ')}.`));
       else if (t.t === 'word' && (t.v === 'stack' || t.v === 'dodge')) layer.position = t.v;

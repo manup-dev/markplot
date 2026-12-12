@@ -7,7 +7,7 @@ import { resolve, sep, extname, join } from 'node:path';
 
 const root = resolve(process.argv[2] ?? 'dist');
 const port = Number(process.argv[3] ?? 5199);
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8' };
 // The same policy as the page's own meta tag, read from it so the two never drift.
 const page = readFileSync(join(root, 'index.html'), 'utf8');
 const CSP = page.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)?.[1];

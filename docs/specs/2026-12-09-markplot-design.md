@@ -166,6 +166,13 @@ grid cols=12
 
 A `stat` takes a literal value or an aggregate over a dataset. `spark=field` adds a sparkline. Rows of a grid break at 12 columns; heights come from a named scale (`h=s|m|l`), never pixels.
 
+### 5.3.3 Added 2026-12-12
+
+- **Palettes.** `@palette sunset|lagoon|forest|berry|iris` (and the `palette` render option) draw the same eight hues in another order. The orders were chosen by enumeration: of the 40,320 orderings, only those that pass every palette check in both light and dark on neighbouring slots, and also keep the first three slots apart in every pairing, were kept, and one was picked per opening hue. The remap happens in the SVG writer, on the hue slot, so in `host` mode a palette still uses the host's `--mp-s<hue>` variables and its dark colours match.
+- **Fixes found while writing the model text.** A function call may hold a space (`growth(sales, 7)` used to break at the space). A `rule` line takes `#id`, as section 8 already said.
+- **Model authoring (section 14), first part.** `src/contract.js` is the whole language as one text, built from the parser's word lists; a test requires it to name every mark, function and chart name and parses every sample line in it. It is served four ways: `markplot contract`, the playground's "Copy prompt for your AI", `llms.txt` beside the playground, and the MCP server (`markplot mcp`: `get_markplot_grammar`, `markplot_examples`, `lint_markplot`, `markplot_link`, `render_markplot`). `integrations/agents` holds a Claude skill, a Cursor rule and an `AGENTS.md` section. `lint` reads markdown files and reports line numbers in that file. The benchmark in section 14 is not built.
+- **Playground.** A Theme menu (system, light, dark) for the page, a Palette menu that writes the `@palette` line into the text, and the text's own `@theme` now wins over the menu.
+
 ## 6. Data
 
 ### 6.1 Sources

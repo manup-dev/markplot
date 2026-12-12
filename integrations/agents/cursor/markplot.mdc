@@ -1,0 +1,18 @@
+---
+description: Writing charts as markplot fences in markdown
+globs: "**/*.md,**/*.markplot"
+alwaysApply: false
+---
+
+# markplot
+
+markplot describes a chart as text in a markdown fence tagged `markplot`: data rows, then one line per mark. It is drawn as one static SVG: give the data and say what to draw, not pixels or colours.
+
+- Before writing a block, get the language: the `get_markplot_grammar` MCP tool, `npx -y github:manup-dev/markplot contract`, or <https://manup-dev.github.io/markplot/llms.txt>. Use only the marks, channels, functions and chart names it lists.
+- A block is `chart "Title"`, then indented `data` with a header row and comma-separated rows, then mark lines such as `bar x=month y=revenue color=region stack`.
+- Indent with spaces, one step per level. Text is in double quotes. Column names in `x=`, `y=` and `color=` must match the header row.
+- Use long rows (one row per observation, a column for the series). Dates are ISO (`2026-03`).
+- `markplot_examples` (or `npx -y github:manup-dev/markplot examples <form>`) returns a working example of any chart form.
+- After writing or changing a block, check it with the `lint_markplot` MCP tool or `npx -y github:manup-dev/markplot lint <file>`, and fix every error.
+- `markplot_link` returns a playground link that draws the block; `npx -y github:manup-dev/markplot link <file>` prints the same link.
+- Keep the real numbers. Do not invent or round rows.

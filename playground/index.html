@@ -19,7 +19,15 @@
     <button id="copy-md" type="button">Copy as markdown</button>
     <button id="copy-svg" type="button">Copy SVG</button>
     <button id="save-svg" type="button">Download SVG</button>
-    <button id="theme" type="button" aria-pressed="false">Dark</button>
+    <button id="ai" type="button" class="strong">Copy prompt for your AI</button>
+    <label class="pick">Theme
+      <select id="theme" aria-label="Light or dark">
+        <option value="auto">System</option><option value="light">Light</option><option value="dark">Dark</option>
+      </select>
+    </label>
+    <label class="pick">Palette
+      <select id="palette" aria-label="Order of the series colours"></select>
+    </label>
   </div>
 </header>
 
@@ -35,6 +43,7 @@
       <button role="tab" id="tab-chart" aria-selected="true" aria-controls="view-chart" type="button">Chart</button>
       <button role="tab" id="tab-data" aria-selected="false" aria-controls="view-data" type="button">Data</button>
       <button role="tab" id="tab-svg" aria-selected="false" aria-controls="view-svg" type="button">SVG</button>
+      <span id="theme-note" class="muted note" hidden>Theme set by @theme in the text</span>
       <span id="size" class="muted"></span>
     </div>
     <div id="view-chart" role="tabpanel" aria-labelledby="tab-chart" class="view chart"></div>
@@ -49,6 +58,7 @@
 
 <footer class="foot">
   Everything runs in this page. The text never leaves your browser; a link carries it in the part after <code>#</code>.
+  · For AI agents: <a href="llms.txt">llms.txt</a> has the whole language, and there is an <a href="https://github.com/REPO/tree/main/integrations/agents">MCP server and a skill</a>
   · <a href="https://github.com/REPO">GitHub</a>
 </footer>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>

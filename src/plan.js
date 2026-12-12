@@ -85,7 +85,7 @@ export function planChart(chart, datasets, opts = {}) {
     const { x, y } = ch;
     // rule y=4200 "Target": a number that is not a column is a reference line.
     if (m === 'rule' && !x && y && !y.stat && !col(y.field) && parseNumber(y.field) !== null) {
-      refs.push({ value: parseNumber(y.field), label: layer.label || '', line: layer.line });
+      refs.push({ value: parseNumber(y.field), label: layer.label || '', stem: layer.id || '', line: layer.line });
       continue;
     }
     if (!y || (!x && m !== 'bar' && m !== 'box')) {

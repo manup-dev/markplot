@@ -67,6 +67,7 @@ Node 20 or later. No dependencies.
 | Types | Numbers (`$1,200`, `45%`, `1.2k`), ISO dates (`2026`, `2026-03`, `2026-03-09`), text; decided per column |
 | Scales | `scale y domain=0..500`, `scale y zero=true`, `scale y log` |
 | Themes | `@theme light`, `dark`, `auto` |
+| Palettes | `@palette sunset`, `lagoon`, `forest`, `berry`, `iris`: the same eight colours in another order, so a chart opens on a different one. Every order is checked to keep neighbouring colours apart for colour-vision deficiencies, in light and dark |
 | Problems | 20-odd codes such as `unknown_field` (with the nearest column name), `truncated_bar_axis`, `log_bar_axis`, `too_many_series`, `implicit_sum` |
 
 The [gallery](docs/gallery.md) shows 34 chart forms, each with the text that draws it. A test redraws every one and compares it byte for byte.
@@ -78,7 +79,28 @@ A few of them:
 | ![Donut](docs/gallery/donut.svg) | ![Heatmap](docs/gallery/heatmap.svg) |
 | ![Waterfall](docs/gallery/waterfall.svg) | ![Box plot](docs/gallery/boxplot.svg) |
 
-Not yet: bands, events and highlights, diverging colour scales, stat tiles and grids, table binding, the browser runtime (streaming, cross-filter), markdown plugins, the MCP server.
+Not yet: bands, events and highlights, diverging colour scales, stat tiles and grids, table binding, the browser runtime (streaming, cross-filter), plugins for markdown tools other than markdown-it, a colour of your choice for one series.
+
+## Use with AI
+
+A model that has read the language writes working charts. There are four ways to give it the language, from no setup to a full tool set:
+
+- **Paste it.** "Copy prompt for your AI" in the [playground](https://manup-dev.github.io/markplot/) copies the whole language (about 7,000 characters). Paste it into any chat, then describe the chart.
+- **Point at it.** <https://manup-dev.github.io/markplot/llms.txt> is the same text for a tool that can read a web page.
+- **Install the files.** A Claude skill, a Cursor rule and a section for `AGENTS.md` are in [integrations/agents](integrations/agents/README.md).
+- **Run the MCP server.** `claude mcp add markplot -- npx -y github:manup-dev/markplot mcp` gives Claude Code five tools; the lines for Claude Desktop, Cursor and VS Code are in the same folder.
+
+| Tool | What it does |
+| --- | --- |
+| `get_markplot_grammar` | The whole language as one text |
+| `markplot_examples` | A working example of any chart form |
+| `lint_markplot` | Problems with line numbers, and one sentence per chart saying what it shows |
+| `markplot_link` | A playground link that draws the block; the text travels in the link |
+| `render_markplot` | The SVG as text, or written to an `.svg` file inside the project folder |
+
+The same from the command line: `markplot contract`, `markplot examples funnel`, `markplot lint report.md` (every `markplot` fence in a markdown file, with that file's line numbers), `markplot link report.md` and `markplot render`.
+
+A test holds the language text to the parser: it must name every mark, function and chart name, and every sample line in it must parse.
 
 ## Comments on a chart
 

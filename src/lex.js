@@ -48,8 +48,14 @@ export function lexLine(text) {
         if (!r) return { indent, tokens, error: 'quote', col };
         tokens.push({ t: 'kv', k, v: r[0], quoted: true, col }); i = r[1];
       } else {
+        // A function call may hold spaces: growth(sales, 7) is one value, up to its closing bracket.
         let e = j + 1;
-        while (e < text.length && !isSpace(text[e])) e++;
+        let open = 0;
+        while (e < text.length && (open > 0 || !isSpace(text[e]))) {
+          if (text[e] === '(') open++; else if (text[e] === ')') open--;
+          e++;
+        }
+        if (open > 0) { e = j + 1; while (e < text.length && !isSpace(text[e])) e++; }
         tokens.push({ t: 'kv', k, v: text.slice(j + 1, e), quoted: false, col }); i = e;
       }
       continue;

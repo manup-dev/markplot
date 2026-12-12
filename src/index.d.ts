@@ -3,7 +3,10 @@
 export type Severity = 'error' | 'warn' | 'noted';
 export interface Diagnostic { line: number; column: number; code: string; severity: Severity; message: string }
 export type Theme = 'light' | 'dark' | 'auto' | 'host';
-export interface RenderOptions { theme?: Theme; width?: number }
+/** The order of the eight series colours. Every order keeps neighbouring colours apart for colour-vision deficiencies. */
+export type Palette = 'default' | 'sunset' | 'lagoon' | 'forest' | 'berry' | 'iris';
+/** `theme` and `palette` given here win over the text's `@theme` and `@palette` lines. */
+export interface RenderOptions { theme?: Theme; palette?: Palette; width?: number }
 
 export type Box = [x: number, y: number, width: number, height: number];
 export type Point = [x: number, y: number];
@@ -76,5 +79,14 @@ export const CHANNELS: string[];
 export const STATS: string[];
 export const SUGAR: Record<string, { mark: string }>;
 export const LIMITS: Readonly<Record<string, number>>;
+/** Each palette as the hue slot (0 blue, 1 orange, 2 aqua, 3 yellow, 4 magenta, 5 green, 6 violet, 7 red) drawn for series 0 to 7. */
+export const PALETTES: Readonly<Record<Palette, readonly number[]>>;
+/** The whole language as one text, to give to an AI model before it writes a block. */
+export const AI_CONTRACT: string;
+/** The example block inside AI_CONTRACT. */
+export const CONTRACT_EXAMPLE: string;
+export const SHAPES: string[];
+export const NOTES: string[];
+export const DELTAS: string[];
 export const THEMES: Readonly<Record<'light' | 'dark', Readonly<Record<string, string>>>>;
 export const CHART_TYPES: Array<{ name: string; title: string; note: string; source: string }>;

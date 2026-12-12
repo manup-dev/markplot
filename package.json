@@ -12,6 +12,6 @@
   "types": "src/index.d.ts",
   "bin": { "markplot": "bin/markplot.js" },
   "exports": { ".": { "types": "./src/index.d.ts", "default": "./src/index.js" }, "./package.json": "./package.json" },
-  "files": ["src", "bin", "README.md", "LICENSE"],
+  "files": ["src", "bin", "integrations", "README.md", "LICENSE"],
   "scripts": { "test": "node --test test/*.test.js", "gallery": "node scripts/gallery.js", "playground": "cd playground && node build.mjs && node serve.mjs" }
 }

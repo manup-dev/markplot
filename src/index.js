@@ -1,11 +1,12 @@
 export { render, lint } from './render.js';
-export { parse, MARKS, CHANNELS, STATS, SUGAR } from './parse.js';
+export { parse, MARKS, CHANNELS, STATS, SUGAR, SHAPES, NOTES, DELTAS } from './parse.js';
 export { planChart, planFacets } from './plan.js';
 export { paintChart } from './paint.js';
 export { paintPlan, paintFacets } from './compose.js';
 export { toSvg, esc } from './svg.js';
 export { typeData, parseNumber, parseDate } from './data.js';
-export { THEMES } from './theme.js';
+export { THEMES, PALETTES } from './theme.js';
+export { AI_CONTRACT, CONTRACT_EXAMPLE } from './contract.js';
 export { LIMITS } from './limits.js';
 export { makeAnchor, anchorAt, resolve } from './anchor.js';
 export { parseAddress, encodeKey } from './address.js';

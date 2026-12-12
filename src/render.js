@@ -90,7 +90,8 @@ export function render(source, opts = {}) {
       const first = all.find((d) => d.severity === 'error');
       panels.push(paintError(first ? first.message : 'Nothing to draw yet. Start with: chart "Title"', { width }));
     }
-    const svg = toSvg(panels, { theme, title: titles.join('; ') || 'Chart', desc: descs.join(' ') });
+    const palette = typeof opts.palette === 'string' && opts.palette ? opts.palette : doc.headers.palette;
+    const svg = toSvg(panels, { theme, palette, title: titles.join('; ') || 'Chart', desc: descs.join(' ') });
     return { svg, diagnostics: sortDiags(all), doc, anchors: anchorMap(panels, source), charts };
   } catch (e) {
     const panels = [paintError('This chart could not be drawn.', {})];

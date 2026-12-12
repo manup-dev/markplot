@@ -11,5 +11,18 @@ export const THEMES = Object.freeze({
     s0: '#338ced', s1: '#e76624', s2: '#00a888', s3: '#d28e05', s4: '#e24d8b', s5: '#0aac23', s6: '#9887ef', s7: '#eb6263',
   }),
 });
+// A palette is the same eight hues in another order, so a chart can open on a different colour.
+// Each order here passes the same checks as the default in both light and dark: neighbours stay
+// apart for colour-vision deficiencies, and the first three slots stay apart in every pairing.
+// Hue slots: 0 blue, 1 orange, 2 aqua, 3 yellow, 4 magenta, 5 green, 6 violet, 7 red.
+export const PALETTES = Object.freeze({
+  default: Object.freeze([0, 1, 2, 3, 4, 5, 6, 7]),
+  sunset: Object.freeze([1, 6, 2, 3, 4, 5, 0, 7]),
+  lagoon: Object.freeze([2, 1, 6, 5, 4, 3, 0, 7]),
+  forest: Object.freeze([5, 6, 4, 3, 2, 1, 0, 7]),
+  berry: Object.freeze([4, 5, 6, 3, 2, 1, 0, 7]),
+  iris: Object.freeze([6, 1, 2, 3, 4, 5, 0, 7]),
+});
+export const PALETTE_NAMES = Object.freeze(Object.keys(PALETTES));
 export const TOKENS = Object.freeze(Object.keys(THEMES.light));
 export const SERIES_COUNT = 8;

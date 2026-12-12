@@ -24,7 +24,7 @@ export function planShape(chart, layer, ctx) {
   for (const l of chart.layers) {
     if (l === layer) continue;
     const y = l.channels.y;
-    if (kind === 'gauge' && l.mark === 'rule' && !l.channels.x && y && !y.stat && !col(y.field) && parseNumber(y.field) !== null) refs.push({ value: parseNumber(y.field), label: l.label || '', line: l.line });
+    if (kind === 'gauge' && l.mark === 'rule' && !l.channels.x && y && !y.stat && !col(y.field) && parseNumber(y.field) !== null) refs.push({ value: parseNumber(y.field), label: l.label || '', stem: l.id || '', line: l.line });
     else diags.push(diag(l.line, 1, 'bad_value', 'error', `${A[kind]} takes one mark and nothing else${kind === 'gauge' ? ', apart from reference lines (rule y=90 "Target")' : ''}.`));
   }
 

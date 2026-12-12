@@ -1,21 +1,26 @@
 // The playground: text on the left, the drawn chart on the right, and the address of whatever you click.
 // Everything is local. The SVG comes from markplot's own renderer, which escapes every author string.
-import { render, CHART_TYPES, esc } from '../src/index.js';
+import { render, parse, CHART_TYPES, PALETTES, AI_CONTRACT, esc } from '../src/index.js';
 import { encodeShare, decodeShare } from './share.js';
 import { pinAt, pinReport, entryAt } from './pin.js';
+import { setHeader } from './headers.js';
 
 const $ = (id) => document.getElementById(id);
 const src = $('src'), chartView = $('view-chart'), dataView = $('view-data'), svgView = $('view-svg');
 const problems = $('problems'), markPanel = $('mark'), toastEl = $('toast');
 const STORE = 'markplot.playground.text';
+const THEME = 'markplot.playground.theme';
+const themePick = $('theme'), palettePick = $('palette');
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-let dark = matchMedia('(prefers-color-scheme: dark)').matches;
+const system = matchMedia('(prefers-color-scheme: dark)');
+let dark = system.matches; // what the page shows now; set by setTheme()
 let last = null; // the latest render result
 let pin = null; // { anchor, address } of the clicked mark
 let timer = 0;
 
-const store = { get: () => { try { return localStorage.getItem(STORE); } catch { return null; } }, set: (v) => { try { localStorage.setItem(STORE, v); } catch { /* private mode */ } } };
+const kept = (key) => ({ get: () => { try { return localStorage.getItem(key); } catch { return null; } }, set: (v) => { try { localStorage.setItem(key, v); } catch { /* private mode */ } } });
+const store = kept(STORE), themeStore = kept(THEME);
 
 function toast(text) {
   toastEl.textContent = text;
@@ -47,9 +52,15 @@ const lineLink = (line) => (line ? `<button type="button" class="line" data-line
 
 // --- drawing ---
 
+const chartTheme = (head) => head.theme ?? (dark ? 'dark' : 'light');
+
 function draw() {
   const width = Math.max(280, Math.min(960, Math.floor(chartView.clientWidth) - 32));
-  last = render(src.value, { width, theme: dark ? 'dark' : 'light' });
+  // A header in the text wins, as it does everywhere else the chart is drawn; the Theme menu is only how this page shows the rest.
+  const head = parse(src.value).doc.headers;
+  last = render(src.value, { width, theme: chartTheme(head) });
+  palettePick.value = head.palette ?? 'default';
+  $('theme-note').hidden = !head.theme;
   chartView.innerHTML = last.svg; // markplot output: renderer-built, every string escaped
   svgView.textContent = last.svg;
   $('size').textContent = `${(new Blob([last.svg]).size / 1024).toFixed(1)} KB of SVG`;
@@ -171,7 +182,7 @@ $('copy-md').addEventListener('click', () => {
 });
 $('copy-svg').addEventListener('click', () => copy(last.svg, 'SVG copied.'));
 $('save-svg').addEventListener('click', () => {
-  const clean = render(src.value, { width: 640, theme: dark ? 'dark' : 'light' }).svg; // without the pin ring, at the default width
+  const clean = render(src.value, { width: 640, theme: chartTheme(parse(src.value).doc.headers) }).svg; // without the pin ring, at the default width
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([clean], { type: 'image/svg+xml' }));
   a.download = `${last.charts[0]?.id || 'chart'}.svg`;
@@ -180,11 +191,24 @@ $('save-svg').addEventListener('click', () => {
 });
 
 function setTheme() {
+  const pick = themePick.value;
+  dark = pick === 'dark' || (pick === 'auto' && system.matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  $('theme').textContent = dark ? 'Light' : 'Dark';
-  $('theme').setAttribute('aria-pressed', String(dark));
 }
-$('theme').addEventListener('click', () => { dark = !dark; setTheme(); draw(); });
+themePick.value = ['light', 'dark'].includes(themeStore.get()) ? themeStore.get() : 'auto';
+themePick.addEventListener('change', () => { themeStore.set(themePick.value); setTheme(); draw(); });
+system.addEventListener('change', () => { setTheme(); draw(); });
+
+// The palette is part of the chart, so choosing one writes its header line into the text.
+const title = (s) => s[0].toUpperCase() + s.slice(1);
+palettePick.innerHTML = Object.keys(PALETTES).map((p) => `<option value="${esc(p)}">${esc(title(p))}</option>`).join('');
+palettePick.addEventListener('change', () => {
+  src.value = setHeader(src.value, 'palette', palettePick.value === 'default' ? '' : palettePick.value);
+  store.set(src.value);
+  draw();
+});
+
+$('ai').addEventListener('click', () => copy(`${AI_CONTRACT}\n\nThe chart I want:\n`, 'Prompt copied. Paste it into any AI, then describe your chart.'));
 
 const TABS = [['tab-chart', chartView], ['tab-data', dataView], ['tab-svg', svgView]];
 function showTab(id) {
