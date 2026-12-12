@@ -467,6 +467,148 @@ chart "Revenue and cost by region" facet=region
   line x=month y=cost
 ```
 
+## Week over week
+
+growth(column) is each value against the one before it, in percent; change(column) is the plain difference. A second number looks further back: growth(signups, 4).
+
+![Week over week](gallery/change.svg)
+
+```markplot
+chart "Sign-ups, week over week"
+  data
+    week, signups
+    2026-01-05, 310
+    2026-01-12, 335
+    2026-01-19, 322
+    2026-01-26, 368
+    2026-02-02, 291
+    2026-02-09, 340
+    2026-02-16, 385
+    2026-02-23, 472
+  bar x=week y=growth(signups)
+```
+
+## Trend line
+
+trend fits a straight line through a mark. It has an address like a reference line.
+
+![Trend line](gallery/trend.svg)
+
+```markplot
+chart "Weekly sign-ups"
+  data
+    week, signups
+    2026-01-05, 310
+    2026-01-12, 335
+    2026-01-19, 322
+    2026-01-26, 368
+    2026-02-02, 291
+    2026-02-09, 340
+    2026-02-16, 385
+    2026-02-23, 472
+  line x=week y=signups
+  trend
+```
+
+## Callout
+
+callout x=value "Text" rings the mark at that x and names it. Add y= to place it yourself.
+
+![Callout](gallery/callout.svg)
+
+```markplot
+chart "Weekly sign-ups"
+  data
+    week, signups
+    2026-01-05, 310
+    2026-01-12, 335
+    2026-01-19, 322
+    2026-01-26, 368
+    2026-02-02, 291
+    2026-02-09, 340
+    2026-02-16, 385
+    2026-02-23, 472
+  line x=week y=signups
+  callout x=2026-02-02 "Pricing change"
+  callout x=2026-02-23 "Launch"
+```
+
+## Funnel
+
+One bar per stage, in the order written, with the share that made it from the stage before.
+
+![Funnel](gallery/funnel.svg)
+
+```markplot
+chart "From visit to purchase"
+  data
+    stage, people
+    Visited, 12400
+    Signed up, 4960
+    Activated, 3100
+    Subscribed, 870
+  funnel x=stage y=people
+```
+
+## Gauge
+
+One value against a range. scale y domain= sets the range; rule y= marks a target.
+
+![Gauge](gallery/gauge.svg)
+
+```markplot
+chart "Uptime this quarter (%)"
+  data
+    service, uptime
+    API, 99.2
+    Web, 97.4
+    Jobs, 91
+  gauge x=service y=uptime
+  scale y domain=80..100
+  rule y=99 "Target"
+```
+
+## Treemap
+
+Tiles sized by value. color= keeps a group together and gives it a colour.
+
+![Treemap](gallery/treemap.svg)
+
+```markplot
+chart "Cloud spend by service"
+  data
+    team, service, spend
+    Platform, Compute, 420
+    Platform, Storage, 180
+    Platform, Network, 95
+    Data, Warehouse, 310
+    Data, Pipelines, 140
+    Product, Hosting, 160
+    Product, Email, 45
+    Product, Search, 70
+  treemap x=service y=spend color=team
+```
+
+## Sankey
+
+from= and to= name the two ends of each flow. A name on both sides joins the steps up.
+
+![Sankey](gallery/sankey.svg)
+
+```markplot
+chart "Where sign-ups come from and go"
+  data
+    source, target, people
+    Search, Signed up, 520
+    Ads, Signed up, 310
+    Referral, Signed up, 170
+    Signed up, Free plan, 640
+    Signed up, Paid plan, 240
+    Signed up, Left, 120
+    Free plan, Paid plan, 90
+  sankey from=source to=target y=people
+```
+
 ## Sparkline
 
 A bare line: no axes, no title, for use beside a number.

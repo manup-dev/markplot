@@ -43,7 +43,7 @@ test('derived ids and repeats', () => {
 });
 test('problems carry line and code', () => {
   assert.deepEqual(codes('gadget "x"\n'), ['1:unknown_block']);
-  assert.deepEqual(codes('chart "T"\n  sankey x=a\n'), ['2:unknown_mark']);
+  assert.deepEqual(codes('chart "T"\n  band x=a\n'), ['2:unknown_mark']);
   assert.deepEqual(codes('chart "T"\n  bar q=a\n'), ['2:unknown_channel']);
   assert.deepEqual(codes('chart "T"\n  bar x=a bogus\n'), ['2:unknown_attr']);
   assert.deepEqual(codes('chart "A" #same\nchart "B" #same\n'), ['2:duplicate_id']);

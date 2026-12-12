@@ -20,7 +20,7 @@ export function anchorAt(map, x, y, { tolerance = 4, level = 'mark' } = {}) {
   const inside = (e, t) => e.box && x >= e.box[0] - t && x <= e.box[0] + e.box[2] + t && y >= e.box[1] - t && y <= e.box[1] + e.box[3] + t;
   let best = null;
   for (const e of (map && map.entries) || []) {
-    if (e.hidden || (e.kind !== 'datum' && e.kind !== 'ref') || !inside(e, tolerance)) continue;
+    if (e.hidden || (e.kind !== 'datum' && e.kind !== 'ref' && e.kind !== 'note') || !inside(e, tolerance)) continue;
     if (!best || e.box[2] * e.box[3] < best.box[2] * best.box[3]) best = e;
   }
   if (!best) best = ((map && map.entries) || []).find((e) => e.kind === 'chart' && inside(e, 0)) || null;

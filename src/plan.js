@@ -5,9 +5,16 @@ import { LIMITS, diag } from './limits.js';
 import { AGG, boxStats } from './stats.js';
 import { resolveData, nearest, keyOf, cellText } from './fields.js';
 import { planCells } from './plan-cells.js';
+import { planShape } from './plan-shapes.js';
+import { planNotes } from './annotate.js';
+import { SHAPES, DELTAS } from './parse.js';
 import { assignAddresses } from './address.js';
 
 const yearOf = (ms) => new Date(ms).getUTCFullYear();
+const cap = (s) => `${s[0].toUpperCase()}${s.slice(1)}`;
+// What a measure is called on an axis or in a legend.
+const measureLabel = (stat, field) => (stat === 'count' && !field ? 'Count' : stat === 'change' ? `Change in ${field}` : stat === 'growth' ? `Change in ${field} (%)`
+  : stat && stat !== 'sum' && stat !== 'waterfall' ? `${cap(stat)} of ${field}` : field);
 
 function formOf(planned, chart, x) {
   const f = planned[0];
@@ -60,7 +67,12 @@ export function planChart(chart, datasets, opts = {}) {
   };
   const isNumeric = (c) => c.type === 'number' || c.yearLike;
 
-  if (chart.layers.some((l) => l.mark === 'cell')) return planCells(chart, { use, col, colNames, diags, fail, checkField, facetKey });
+  const ownLayout = chart.layers.find((l) => SHAPES.includes(l.mark) || l.mark === 'cell');
+  if (ownLayout) {
+    for (const n of chart.notes || []) diags.push(diag(n.line, n.col, 'bad_value', 'warn', `${n.kind} needs a chart with axes, so it was left out of this ${ownLayout.sugar || 'heatmap'}.`));
+    const ctx = { use, col, colNames, diags, fail, checkField, facetKey, allRows };
+    return ownLayout.mark === 'cell' ? planCells(chart, ctx) : planShape(chart, chart.layers.find((l) => SHAPES.includes(l.mark)), ctx);
+  }
 
   // Validate layers; keep the good ones.
   const refs = [];
@@ -82,6 +94,10 @@ export function planChart(chart, datasets, opts = {}) {
     }
     if (x && x.stat && !(x.stat === 'bin' && m === 'bar')) {
       diags.push(diag(layer.line, x.col, 'illegal_stat', 'error', x.stat === 'bin' ? 'bin() groups numbers into ranges for bars: bar x=bin(value) y=count()' : 'Functions go on y. x is the category, date or number the chart runs along.'));
+      continue;
+    }
+    if (DELTAS.includes(y.stat) && (!x || x.stat || ch.y2 || !['bar', 'line', 'area', 'point'].includes(m))) {
+      diags.push(diag(layer.line, y.col, 'illegal_stat', 'error', `${y.stat}() compares each value with the one before it along x, on a bar, line, area or point: bar x=${colNames[0]} y=${y.stat}(${y.field || colNames[colNames.length - 1]})`));
       continue;
     }
     if (y.stat === 'bin' || (y.stat === 'waterfall' && m !== 'bar') || (m === 'box' && y.stat)) {
@@ -176,7 +192,7 @@ export function planChart(chart, datasets, opts = {}) {
   }
   // No color= but several measures: each measure is its own series, named in the legend.
   const measureKey = (l) => `${l.channels.y.stat || ''}(${l.channels.y.field || ''})`;
-  const measureName = (yc) => (yc.stat === 'count' && !yc.field ? 'Count' : yc.stat && yc.stat !== 'sum' ? `${yc.stat[0].toUpperCase()}${yc.stat.slice(1)} of ${yc.field}` : yc.field);
+  const measureName = (yc) => measureLabel(yc.stat, yc.field);
   let byMeasure = null;
   if (!colorField && !hasWaterfall) {
     const ms = [];
@@ -227,7 +243,8 @@ export function planChart(chart, datasets, opts = {}) {
     const m = layer.mark;
     const yCol = y.field === null ? null : col(y.field);
     const wf = y.stat === 'waterfall';
-    const fn = wf || !y.stat ? 'sum' : y.stat;
+    const delta = DELTAS.includes(y.stat) ? y.stat : null;
+    const fn = wf || delta || !y.stat ? 'sum' : y.stat;
     const yOf = (r) => {
       if (y.field === null) return 1;
       const v = r[y.field];
@@ -242,7 +259,7 @@ export function planChart(chart, datasets, opts = {}) {
     };
     const perRow = (m === 'point' || m === 'text') && !y.stat;
     const range = !!y2 && !perRow;
-    const items = [];
+    let items = [];
     if (perRow) {
       for (const { r, line } of use) {
         const xv = xOf(r); const yv = yOf(r); const s = seriesOf(r);
@@ -299,6 +316,26 @@ export function planChart(chart, datasets, opts = {}) {
       if (implicit) diags.push(diag(layer.line, y.col, 'implicit_sum', 'noted', `Several rows share the same x${color ? ' and colour' : ''}; their "${y.field}" values were added up. Write y=sum(${y.field}) to say so, or another function such as mean.`));
     }
 
+    // change() and growth(): each value against the one `lag` steps before it, within its own series.
+    if (delta) {
+      const lag = Math.max(1, Math.min(400, Math.round(y.arg || 1)));
+      const order = kind === 'band' ? new Map(xKeys.map((k, i) => [k, i])) : null;
+      const runs = new Map();
+      for (const it of items) { if (!runs.has(it.series)) runs.set(it.series, []); runs.get(it.series).push(it); }
+      const out = [];
+      for (const run of runs.values()) {
+        run.sort((a, b) => (order ? order.get(a.x) - order.get(b.x) : a.x - b.x));
+        for (let i = lag; i < run.length; i++) {
+          const before = run[i - lag].value; const now = run[i].value;
+          if (delta === 'growth' && before === 0) continue; // no percentage of nothing
+          const v = delta === 'growth' ? Math.round(((now - before) / Math.abs(before)) * 1000) / 10 : now - before;
+          out.push({ ...run[i], y0: 0, y1: v, value: v });
+        }
+      }
+      if (!out.length) diags.push(diag(layer.line, y.col, 'missing_data', 'warn', `${delta}() needs at least ${lag + 1} values along x to compare; nothing was drawn for it.`));
+      items = out;
+    }
+
     let position = layer.position;
     if (chart.polar && m === 'bar') position = position === 'percent' ? 'percent' : 'stack';
     const canStack = (m === 'bar' || m === 'area') && !range && !wf;
@@ -340,9 +377,15 @@ export function planChart(chart, datasets, opts = {}) {
     }
 
     markCount += items.length;
-    planned.push({ mark: m, position, items, line: layer.line, yField: y.field, stat: y.stat, curve: layer.curve, range, waterfall: wf, sized: !!sizeField && m === 'point', sort: layer.sort, neutral: !!byMeasure && range, y2Field: range ? y2.field : null, colorField: color ? color.field : null });
+    planned.push({ mark: m, position, items, line: layer.line, yField: y.field, stat: y.stat, curve: layer.curve, range, waterfall: wf, delta, sized: !!sizeField && m === 'point', sort: layer.sort, neutral: !!byMeasure && range, y2Field: range ? y2.field : null, colorField: color ? color.field : null });
   }
 
+  // A change has no first period, so its empty slot is dropped when nothing else is drawn there.
+  if (kind === 'band' && planned.some((p) => p.delta)) {
+    const drawn = new Set();
+    for (const p of planned) for (const it of p.items) drawn.add(it.x);
+    for (let i = xKeys.length - 1; i >= 0; i--) if (!drawn.has(xKeys[i])) xKeys.splice(i, 1);
+  }
   const sorter = kept.find((q) => q.sort);
   if (sorter && kind === 'band' && !hasWaterfall) {
     const pl = planned[kept.indexOf(sorter)];
@@ -392,7 +435,13 @@ export function planChart(chart, datasets, opts = {}) {
     }
   }
   for (const r of refs) { see(r.value); least = Math.min(least, r.value); }
-  const needsZero = chart.polar || planned.some((p) => (p.mark === 'bar' || p.mark === 'area' || p.mark === 'rule') && !p.range);
+  let notes = [];
+  if (chart.notes && chart.notes.length) {
+    if (chart.polar || chart.bare) for (const n of chart.notes) diags.push(diag(n.line, n.col, 'bad_value', 'warn', `${n.kind} needs a chart with axes, so it was left out here.`));
+    else notes = planNotes(chart, planned, { kind, xKeys, binned, seriesNames, diags });
+    for (const n of notes) for (const v of n.kind === 'trend' ? [n.ay, n.by] : [n.y]) { see(v); least = Math.min(least, v); }
+  }
+  const needsZero = chart.polar || planned.some((p) => p.delta || ((p.mark === 'bar' || p.mark === 'area' || p.mark === 'rule') && !p.range));
   const ys = chart.scales.filter((s) => s.channel === 'y');
   const yDomainSet = ys.map((s) => s.domain).filter(Boolean).pop();
   const zeroSet = ys.map((s) => s.zero).filter((z) => z !== undefined).pop();
@@ -443,13 +492,13 @@ export function planChart(chart, datasets, opts = {}) {
   }
 
   const first = planned[0];
-  const yLabel = byMeasure ? '' : first.range ? `${first.yField} to ${first.y2Field}` : percent ? `Share of ${first.yField || 'rows'} (%)` : first.stat === 'count' && !first.yField ? 'Count' : first.stat && first.stat !== 'sum' && !first.waterfall ? `${first.stat[0].toUpperCase()}${first.stat.slice(1)} of ${first.yField}` : first.yField;
+  const yLabel = byMeasure ? '' : first.range ? `${first.yField} to ${first.y2Field}` : percent ? `Share of ${first.yField || 'rows'} (%)` : measureLabel(first.stat, first.yField);
   const plan = {
     title: chart.title, id: chart.id, flip: chart.flip && !chart.polar, polar: chart.polar, inner: chart.inner, bare: chart.bare,
-    x, y: { label: yLabel, domain, ticks, percent, log, fixed: !!yDomainSet },
+    x, y: { label: yLabel, domain, ticks, percent, log, fixed: !!yDomainSet, unit: planned.every((p) => p.delta === 'growth') ? '%' : '' },
     series: seriesNames.map((name) => ({ name })), colorField,
     size: sizeField ? { field: sizeField, max: sizeMax } : null,
-    refs, layers: planned,
+    refs, notes, layers: planned,
   };
   plan.form = formOf(planned, chart, x);
   assignAddresses(plan, facetKey);
@@ -489,6 +538,7 @@ export function planFacets(chart, datasets) {
 
 function unify(plans) {
   const p0 = plans[0];
+  if (p0.shape) return;
   if (p0.cells) {
     const lo = Math.min(...plans.map((p) => p.color.domain[0]));
     const hi = Math.max(...plans.map((p) => p.color.domain[1]));

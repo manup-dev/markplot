@@ -2,7 +2,7 @@
 // Pure: no DOM. The page draws what these return.
 import { makeAnchor, resolve } from '../src/index.js';
 
-const KIND = { chart: 'Chart', layer: 'Layer', series: 'Series', datum: 'Mark', ref: 'Reference line' };
+const KIND = { chart: 'Chart', layer: 'Layer', series: 'Series', datum: 'Mark', ref: 'Reference line', note: 'Note' };
 
 /** The entry for an address in a drawn picture's map, or null. */
 export const entryAt = (map, address) => map?.entries?.find((e) => e.address === address) ?? null;

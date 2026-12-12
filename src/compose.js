@@ -2,10 +2,16 @@
 import { paintChart, paintError } from './paint.js';
 import { paintPolar } from './paint-polar.js';
 import { paintCells } from './paint-cells.js';
+import { paintFunnel, paintGauge } from './paint-shapes.js';
+import { paintTreemap } from './paint-treemap.js';
+import { paintSankey } from './paint-sankey.js';
 import { PAD, FONT, paintHeader } from './paint-parts.js';
 import { fitText } from './measure.js';
 
+const SHAPE = { funnel: paintFunnel, gauge: paintGauge, treemap: paintTreemap, sankey: paintSankey };
+
 export function paintPlan(plan, opts = {}) {
+  if (plan.shape) return SHAPE[plan.shape](plan, opts);
   if (plan.cells) return paintCells(plan, opts);
   if (plan.polar) return paintPolar(plan, opts);
   return paintChart(plan, opts);
@@ -18,7 +24,7 @@ export function paintFacets(chart, facets, { width = 640 } = {}) {
   const hits = [];
   let top = head.top;
   const pie = first.polar && first.layers[0].mark === 'bar';
-  const label = first.cells || pie ? '' : first.y.label;
+  const label = first.cells || pie || first.shape ? '' : first.y.label;
   if (label) { ops.push({ op: 'text', x: PAD, y: top + 8, text: fitText(`${label}, by ${chart.facet}`, FONT, width - 2 * PAD), size: FONT, fill: 'muted' }); top += 16; }
   const n = facets.length;
   const gap = 8;

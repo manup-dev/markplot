@@ -11,6 +11,7 @@ const FORM = {
   bar: 'Bar chart', line: 'Line chart', area: 'Area chart', scatter: 'Scatter plot', bubble: 'Bubble chart', point: 'Scatter plot',
   histogram: 'Histogram', box: 'Box plot', waterfall: 'Waterfall chart', lollipop: 'Lollipop chart', pie: 'Pie chart', donut: 'Donut chart',
   radar: 'Radar chart', heatmap: 'Heatmap', rule: 'Range chart', text: 'Labelled plot',
+  funnel: 'Funnel chart', gauge: 'Gauge', treemap: 'Treemap', sankey: 'Sankey diagram',
 };
 
 function describe(plan, facet) {
@@ -18,9 +19,11 @@ function describe(plan, facet) {
   const n = plan.series.length;
   const split = facet ? `, one panel per ${facet}` : '';
   if (plan.cells) return `${kind} of ${plan.color.label || 'values'} by ${plan.x.field} and ${plan.yc.field}${split}.`;
-  const by = plan.x.field ? ` by ${plan.x.field}` : plan.colorField ? ` by ${plan.colorField}` : '';
+  const by = plan.by ? ` from ${plan.by}` : plan.x.field ? ` by ${plan.x.field}` : plan.colorField ? ` by ${plan.colorField}` : '';
   const size = plan.size ? `, sized by ${plan.size.field}` : '';
-  return `${kind} of ${plan.y.label || 'values'}${by}${size}${n > 1 ? `, ${n} series: ${plan.series.map((s) => s.name).join(', ')}` : ''}${split}.`;
+  const said = (plan.notes || []).filter((q) => q.kind === 'trend' || q.label).slice(0, 4).map((q) => (q.kind === 'trend' ? `${q.label} from ${q.text}` : `${q.label} at ${q.text}`));
+  const notes = said.length ? `, with ${said.join('; ')}` : '';
+  return `${kind} of ${plan.y.label || 'values'}${by}${size}${n > 1 ? `, ${n} series: ${plan.series.map((s) => s.name).join(', ')}` : ''}${notes}${split}.`;
 }
 
 // A short fingerprint of the source, so a host can tell whether a stored map is still current.

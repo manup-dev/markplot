@@ -5,7 +5,7 @@
 //   series           tickets/bar?status=Open
 //   mark             tickets/bar?channel=Chat&status=Open
 //   range            revenue/line?month=2026-03..2026-06
-//   reference line   revenue/@target
+//   reference line   revenue/@target       (trend lines and callouts are named the same way)
 import { formatNumber } from './scale.js';
 import { slug } from './parse.js';
 
@@ -73,13 +73,14 @@ export function assignAddresses(plan, facet = null) {
       if (times > 1 || taken.has(addr)) { addr = `${base}?${q ? `${q}&` : ''}~=${times}`; it.ordinal = true; }
       it.addr = addr;
       const names = Object.values(key).join(', ');
-      it.text = it.box ? `median ${formatNumber(it.box.med)}` : layer.range ? `${formatNumber(it.y0)} to ${formatNumber(it.y1)}` : formatNumber(it.value);
-      it.say = `${names || layer.label}: ${it.text}`;
+      it.text = it.box ? `median ${formatNumber(it.box.med)}` : layer.range ? `${formatNumber(it.y0)} to ${formatNumber(it.y1)}`
+        : layer.delta ? `${it.value > 0 ? '+' : ''}${formatNumber(it.value)}${layer.delta === 'growth' ? '%' : ''}` : formatNumber(it.value);
+      it.say = `${names || layer.label}: ${it.text}${it.note ? ` (${it.note})` : ''}`;
     }
   }
   const used = new Set();
-  for (const ref of plan.refs || []) {
-    const stem = slug(ref.label) || 'rule';
+  for (const ref of [...(plan.refs || []), ...(plan.notes || [])]) {
+    const stem = ref.stem || slug(ref.label) || 'rule';
     let id = stem;
     for (let k = 2; used.has(id); k++) id = `${stem}-${k}`;
     used.add(id);

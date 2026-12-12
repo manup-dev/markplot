@@ -142,6 +142,12 @@ The chart range above is implemented except `link`, `shape`, `opacity`, `detail`
 - **Several measures without `color=` become series.** `bar y=revenue` plus `line y=cost` gives two colours and a legend named by the columns. Range marks (`y2=`) stay neutral.
 - **`rule y=<number> "Name"`** is a reference line; `rule x= y= [y2=]` is a stem or a range.
 
+### 5.3.2 Added 2026-12-11
+
+- **Funnel, gauge, treemap and sankey** are chart names with their own layout (`src/plan-shapes.js`, one painter each). Each takes one mark; a gauge also takes reference lines. Sankey reads its two ends from `from=` and `to=`, which no other mark takes. Sankey and treemap were listed as after version 1; they are in.
+- **`change(column)` and `growth(column)`** on y compare each value with the one before it along x, within its series. The first period has nothing before it and is not drawn. `growth` leaves out a point whose earlier value is zero. `pct_change` is read as `growth`.
+- **`trend` and `callout`** are the first two annotations from section 9. A trend is a least-squares line through one mark (one per series; through the totals when stacked). A callout is `callout x=<value> [y=<number>] [color=<series>] "Text"`: without `y` it sits on the mark drawn at that x. Both are addressed as `chart/@name` and appear in the anchor map with kind `note`. A callout whose x is not on the axis is reported (`annotation_target_missing`) and left out. `band`, `event`, `label` and `highlight` are still to come.
+
 `src/catalog.js` is the list of forms; it feeds the gallery, the tests and later the text a model learns from.
 
 ### 5.4 Chart-type sugar

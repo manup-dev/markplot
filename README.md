@@ -58,15 +58,18 @@ Node 20 or later. No dependencies.
 | Arrangement | `stack`, `stack=percent`, `dodge`, `sort=-y`, `curve=smooth` or `step` |
 | Coordinates | `flip` (horizontal), `polar` (pie, donut, radar), `facet=column` (small multiples on shared axes), `bare` (sparkline) |
 | Functions | On y: `sum`, `count()`, `mean`, `median`, `min`, `max`, `waterfall`. On x: `bin(column)` |
+| Period over period | `y=change(column)` is each value minus the one before it along x; `y=growth(column)` is the same in percent. A second number looks further back: `growth(sales, 7)` on daily rows is week over week |
 | Chart names | `pie`, `donut`, `radar`, `histogram`, `heatmap`, `boxplot`, `waterfall`, `lollipop`, `scatter`, `bubble`, `sparkline`: each is short for marks you could write out |
+| Charts with their own layout | `funnel x=stage y=users`, `gauge y=score`, `treemap x=name y=size color=group`, `sankey from=source to=target y=amount` |
 | Reference lines | `rule y=280 "Target"` |
+| Notes | `trend` fits a straight line through a mark; `callout x=2026-04 "Launch"` rings the mark at that x and names it |
 | Data | Rows inside the chart, or a named `data` block shared by several charts |
 | Types | Numbers (`$1,200`, `45%`, `1.2k`), ISO dates (`2026`, `2026-03`, `2026-03-09`), text; decided per column |
 | Scales | `scale y domain=0..500`, `scale y zero=true`, `scale y log` |
 | Themes | `@theme light`, `dark`, `auto` |
 | Problems | 20-odd codes such as `unknown_field` (with the nearest column name), `truncated_bar_axis`, `log_bar_axis`, `too_many_series`, `implicit_sum` |
 
-The [gallery](docs/gallery.md) shows 27 chart forms, each with the text that draws it. A test redraws every one and compares it byte for byte.
+The [gallery](docs/gallery.md) shows 34 chart forms, each with the text that draws it. A test redraws every one and compares it byte for byte.
 
 A few of them:
 
@@ -75,7 +78,7 @@ A few of them:
 | ![Donut](docs/gallery/donut.svg) | ![Heatmap](docs/gallery/heatmap.svg) |
 | ![Waterfall](docs/gallery/waterfall.svg) | ![Box plot](docs/gallery/boxplot.svg) |
 
-Not yet: annotations beyond reference lines, full generated descriptions and data tables, diverging colour scales, sankey and treemap, stat tiles and grids, table binding, the browser runtime (streaming, cross-filter), markdown plugins, the MCP server.
+Not yet: bands, events and highlights, diverging colour scales, stat tiles and grids, table binding, the browser runtime (streaming, cross-filter), markdown plugins, the MCP server.
 
 ## Comments on a chart
 
@@ -89,6 +92,7 @@ Every chart, layer, series and mark has an address made from the data, not from 
 | Mark | `tickets/bar?channel=Chat&status=Open` |
 | Range | `revenue/line?month=2026-03..2026-06` |
 | Reference line | `revenue/@target` |
+| Trend line or callout | `revenue/@trend`, `revenue/@launch` (from its text, or its `#id`) |
 
 `render` returns an anchor map beside the SVG: for every address its box, a point for a pin, a label such as "Chat, Open: 80", the value and the source line. The same addresses are written into the SVG as `data-mp`.
 
@@ -121,7 +125,7 @@ Other projects do parts of this, and some do them better.
 | You write | Lines of text | JSON | JSON (Observable Plot options) | Positional arrays |
 | Drawn by | Its own renderer | Vega-Lite, ECharts, Chart.js or Plotly | Observable Plot and d3 | Mermaid |
 | Dependencies | None | Many | Plot, d3 | Mermaid |
-| Chart range today | 8 marks, 27 forms in the gallery | 52 chart types, maps, dashboards | All of Plot | Bar and line |
+| Chart range today | 8 marks, 34 forms in the gallery | 52 chart types, maps, dashboards | All of Plot | Bar and line |
 
 Flint is far ahead on range, data sources and tooling. markplot's bet is different: a readable text grammar, a renderer of its own with a script-free guarantee, and a stable address on every layer, series and mark, so that an app can pin a comment thread to a bar and keep it there when the data changes.
 

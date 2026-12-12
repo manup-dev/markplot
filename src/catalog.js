@@ -61,6 +61,17 @@ Nigeria, 5, 53.6, 213
 Germany, 58, 80.9, 83
 Mexico, 20, 70.2, 127`;
 
+const WEEKS = `
+week, signups
+2026-01-05, 310
+2026-01-12, 335
+2026-01-19, 322
+2026-01-26, 368
+2026-02-02, 291
+2026-02-09, 340
+2026-02-16, 385
+2026-02-23, 472`;
+
 export const CHART_TYPES = [
   { name: 'bar', title: 'Bar', note: 'One bar per category. Add sort=-y to rank.', source: one('Users by language', '', LANGS, ['bar x=language y=users sort=-y']) },
   { name: 'bar-flip', title: 'Horizontal bar', note: 'flip turns any chart on its side; nothing else changes.', source: one('Users by language', 'flip', LANGS, ['bar x=language y=users sort=-y']) },
@@ -151,5 +162,38 @@ year, dollars
 2015, 0.03
 2020, 0.02`, ['line x=year y=dollars', 'scale y log']) },
   { name: 'facet', title: 'Small multiples', note: 'facet= draws one panel per value, on shared axes.', source: shared('Revenue and cost by region', 'facet=region', ['area x=month y=revenue', 'line x=month y=cost']) },
+  { name: 'change', title: 'Week over week', note: 'growth(column) is each value against the one before it, in percent; change(column) is the plain difference. A second number looks further back: growth(signups, 4).', source: one('Sign-ups, week over week', '', WEEKS, ['bar x=week y=growth(signups)']) },
+  { name: 'trend', title: 'Trend line', note: 'trend fits a straight line through a mark. It has an address like a reference line.', source: one('Weekly sign-ups', '', WEEKS, ['line x=week y=signups', 'trend']) },
+  { name: 'callout', title: 'Callout', note: 'callout x=value "Text" rings the mark at that x and names it. Add y= to place it yourself.', source: one('Weekly sign-ups', '', WEEKS, ['line x=week y=signups', 'callout x=2026-02-02 "Pricing change"', 'callout x=2026-02-23 "Launch"']) },
+  { name: 'funnel', title: 'Funnel', note: 'One bar per stage, in the order written, with the share that made it from the stage before.', source: one('From visit to purchase', '', `
+stage, people
+Visited, 12400
+Signed up, 4960
+Activated, 3100
+Subscribed, 870`, ['funnel x=stage y=people']) },
+  { name: 'gauge', title: 'Gauge', note: 'One value against a range. scale y domain= sets the range; rule y= marks a target.', source: one('Uptime this quarter (%)', '', `
+service, uptime
+API, 99.2
+Web, 97.4
+Jobs, 91`, ['gauge x=service y=uptime', 'scale y domain=80..100', 'rule y=99 "Target"']) },
+  { name: 'treemap', title: 'Treemap', note: 'Tiles sized by value. color= keeps a group together and gives it a colour.', source: one('Cloud spend by service', '', `
+team, service, spend
+Platform, Compute, 420
+Platform, Storage, 180
+Platform, Network, 95
+Data, Warehouse, 310
+Data, Pipelines, 140
+Product, Hosting, 160
+Product, Email, 45
+Product, Search, 70`, ['treemap x=service y=spend color=team']) },
+  { name: 'sankey', title: 'Sankey', note: 'from= and to= name the two ends of each flow. A name on both sides joins the steps up.', source: one('Where sign-ups come from and go', '', `
+source, target, people
+Search, Signed up, 520
+Ads, Signed up, 310
+Referral, Signed up, 170
+Signed up, Free plan, 640
+Signed up, Paid plan, 240
+Signed up, Left, 120
+Free plan, Paid plan, 90`, ['sankey from=source to=target y=people']) },
   { name: 'sparkline', title: 'Sparkline', note: 'A bare line: no axes, no title, for use beside a number.', source: shared('Revenue trend', '', ['sparkline x=month y=sum(revenue)']) },
 ];

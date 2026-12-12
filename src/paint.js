@@ -2,6 +2,7 @@
 import { linearScale, bandScale, formatNumber, formatDate } from './scale.js';
 import { textWidth, fitText } from './measure.js';
 import { PAD, FONT, r1, tok, paintHeader, bandLabel, layerHits } from './paint-parts.js';
+import { paintNotes } from './paint-notes.js';
 
 export function paintError(message, { width = 640 } = {}) {
   const ops = [{ op: 'rect', x: 8.5, y: 8.5, w: width - 17, h: 79, rx: 6, fill: 'none', stroke: 'axis', dash: '4 4' }];
@@ -70,7 +71,7 @@ export function paintChart(plan, { width = 640, height, sub = false } = {}) {
   // ---- value axis text
   const maxAbs = Math.max(Math.abs(y.domain[0]), Math.abs(y.domain[1]));
   const step = y.ticks.length > 1 ? Math.abs(y.ticks[1] - y.ticks[0]) : 0;
-  const valText = (v) => (y.log ? (maxAbs >= 1e6 ? formatNumber(v) : formatNumber(v, 0)) : formatNumber(v, maxAbs, step)) + (y.percent ? '%' : '');
+  const valText = (v) => (y.log ? (maxAbs >= 1e6 ? formatNumber(v) : formatNumber(v, 0)) : formatNumber(v, maxAbs, step)) + (y.percent || y.unit === '%' ? '%' : '');
   const tickTexts = y.ticks.map(valText);
   const tickW = Math.max(0, ...tickTexts.map((t) => textWidth(t, FONT)));
   const yLabel = sub ? '' : y.label;
@@ -97,17 +98,20 @@ export function paintChart(plan, { width = 640, height, sub = false } = {}) {
   const refs = bare ? [] : plan.refs.filter((r) => r.value >= y.domain[0] && r.value <= y.domain[1]);
   const refText = (r) => fitText(r.label ? `${r.label} ${valText(r.value)}` : valText(r.value), FONT, 130);
   const refW = refs.length && !flip ? Math.max(...refs.map((r) => textWidth(refText(r), FONT))) + 8 : 0;
-  const tipText = (it) => (waterfall && !it.total ? (it.value >= 0 ? '+' : '') : '') + valText(it.value);
+  const signed = waterfall || (barLayers[0] && barLayers[0].delta);
+  const tipText = (it) => (signed && !it.total ? (it.value >= 0 ? '+' : '') : '') + valText(it.value);
+  const notes = bare ? [] : plan.notes || [];
+  const noteRoom = !flip && notes.some((n) => n.kind === 'callout') ? 18 : 0;
 
   // ---- plot box
   const dodgeN = plan.layers.some((l) => l.position === 'dodge') ? Math.max(1, nSeries) : 1;
-  let L; let R; let T; let B; let H;
+  let L; let R; let T; let B; let H; let noteClear = 0;
   if (bare) {
     H = height || 56; L = 6; R = width - 8; T = 8; B = H - 8;
   } else if (!flip) {
     L = PAD + tickW + 8;
     R = width - PAD - Math.max(endW, refW);
-    T = top + (tipLabels ? 20 : 10) + (yLabel ? 14 : 0);
+    T = top + (tipLabels ? 20 : 10) + (yLabel ? 14 : 0) + noteRoom;
     H = height || 320;
     B = H - 30;
     if (B - T < 60) { H = T + 60 + 30; B = H - 30; }
@@ -115,7 +119,9 @@ export function paintChart(plan, { width = 640, height, sub = false } = {}) {
     const catW = Math.min(180, Math.max(0, ...catTicks.map((t) => textWidth(t.text, FONT))));
     const tipW = tipLabels ? Math.max(...barLayers[0].items.map((it) => textWidth(tipText(it), FONT))) + 8 : 0;
     L = PAD + catW + 8;
-    R = width - PAD - Math.max(tipW, textWidth(tickTexts[tickTexts.length - 1] || '', FONT) / 2);
+    const calloutW = Math.max(0, ...notes.filter((q) => q.kind === 'callout').map((q) => Math.min(140, textWidth(q.label || q.text, FONT, true)) + 14));
+    noteClear = calloutW ? tipW : 0;
+    R = width - PAD - Math.max(tipW, textWidth(tickTexts[tickTexts.length - 1] || '', FONT) / 2) - calloutW;
     T = top + 8 + (refs.length ? 14 : 0);
     const slot = Math.max(34, dodgeN * 16 + 14);
     const foot = yLabel ? 46 : 30;
@@ -154,7 +160,7 @@ export function paintChart(plan, { width = 640, height, sub = false } = {}) {
     grid.push(flip ? { op: 'line', x1: bv, y1: T, x2: bv, y2: B, stroke: 'axis' } : { op: 'line', x1: L, y1: bv, x2: R, y2: bv, stroke: 'axis' });
     if (yLabel) {
       if (flip) grid.push({ op: 'text', x: (L + R) / 2, y: B + 34, text: fitText(yLabel, FONT, R - L), size: FONT, fill: 'muted', anchor: 'middle' });
-      else grid.push({ op: 'text', x: PAD, y: T - (tipLabels ? 16 : 10), text: fitText(yLabel, FONT, width - 2 * PAD), size: FONT, fill: 'muted' });
+      else grid.push({ op: 'text', x: PAD, y: T - noteRoom - (tipLabels ? 16 : 10), text: fitText(yLabel, FONT, width - 2 * PAD), size: FONT, fill: 'muted' });
     }
 
     // ---- category ticks
@@ -354,6 +360,11 @@ export function paintChart(plan, { width = 640, height, sub = false } = {}) {
       }
     }
     ops.push({ op: 'group', cls: 'mp-rule', ops: g });
+  }
+  if (notes.length) {
+    const drawn = paintNotes({ ...plan, notes }, { pt, cat, val, clampV, L, R, T, B, flip, width, clear: noteClear });
+    if (drawn.ops.length) ops.push({ op: 'group', cls: 'mp-note', ops: drawn.ops });
+    hits.push(...drawn.hits);
   }
   return { ops, width, height: Math.round(H), hits };
 }

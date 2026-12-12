@@ -6,7 +6,15 @@ import { LIMITS, diag, sortDiags } from './limits.js';
 export const MARKS = ['bar', 'line', 'area', 'point', 'cell', 'rule', 'text', 'box'];
 export const CHANNELS = ['x', 'y', 'color', 'size', 'y2', 'label'];
 export const STATS = ['sum', 'count', 'mean', 'median', 'min', 'max'];
-const FUNCS = [...STATS, 'bin', 'waterfall'];
+// change(col) is this period minus the one before; growth(col) is the same as a percentage. A second
+// argument looks further back: change(sales, 7) on daily rows is week over week.
+export const DELTAS = ['change', 'growth'];
+const FUNCS = [...STATS, ...DELTAS, 'bin', 'waterfall'];
+const ALIAS = { pct_change: 'growth', percent_change: 'growth', diff: 'change', delta: 'change' };
+// Charts with their own layout: one mark, no shared axes.
+export const SHAPES = ['funnel', 'gauge', 'treemap', 'sankey'];
+// Lines drawn over a chart that are not data marks.
+export const NOTES = ['trend', 'callout'];
 // Chart names people and models already know. Each is rewritten to a mark plus settings.
 export const SUGAR = {
   column: { mark: 'bar' }, scatter: { mark: 'point' }, bubble: { mark: 'point' },
@@ -17,11 +25,11 @@ export const SUGAR = {
   waterfall: { mark: 'bar', waterfall: true },
   lollipop: { mark: 'rule', lollipop: true },
   sparkline: { mark: 'line', bare: true },
+  funnel: { mark: 'funnel' }, gauge: { mark: 'gauge' }, treemap: { mark: 'treemap' }, sankey: { mark: 'sankey' },
 };
 const HEADERS = { theme: ['light', 'dark', 'auto'], dir: ['ltr', 'rtl'] };
 // Words the language will take later. Naming them gives a clearer message than "unknown".
-const LATER = ['band', 'callout', 'label', 'event', 'trend', 'highlight', 'link', 'sankey', 'treemap', 'funnel', 'gauge',
-  'grid', 'stat', 'table', 'select', 'field', 'writes'];
+const LATER = ['band', 'label', 'event', 'highlight', 'link', 'grid', 'stat', 'table', 'select', 'field', 'writes'];
 
 export function slug(s) {
   let out = '';
@@ -41,7 +49,8 @@ function parseChannel(tok) {
   if (!tok.quoted && v.endsWith(')')) {
     const open = v.indexOf('(');
     if (open > 0) {
-      const stat = v.slice(0, open);
+      const named = v.slice(0, open);
+      const stat = Object.hasOwn(ALIAS, named) ? ALIAS[named] : named;
       const inner = v.slice(open + 1, -1);
       const comma = inner.indexOf(',');
       const field = (comma < 0 ? inner : inner.slice(0, comma)).trim();
@@ -171,7 +180,7 @@ function run(source) {
         chartIndent = indent;
         continue;
       }
-      chart = { title: '', id: '', idExplicit: false, line: lineNo, flip: false, polar: false, inner: 0, bare: false, facet: null, cols: 0, data: null, inline: null, layers: [], scales: [] };
+      chart = { title: '', id: '', idExplicit: false, line: lineNo, flip: false, polar: false, inner: 0, bare: false, facet: null, cols: 0, data: null, inline: null, layers: [], scales: [], notes: [] };
       chartIndent = indent;
       for (const t of toks.slice(1)) {
         if (t.t === 'label' && !chart.title) chart.title = t.v;
@@ -200,7 +209,7 @@ function run(source) {
 
     if (!inside) {
       chart = null;
-      const hint = MARKS.includes(word) ? ` Put "${word}" inside a chart block.` : LATER.includes(word) ? ` "${word}" is not supported in this version.` : '';
+      const hint = MARKS.includes(word) || NOTES.includes(word) || Object.hasOwn(SUGAR, word) ? ` Put "${word}" inside a chart block.` : LATER.includes(word) ? ` "${word}" is not supported in this version.` : '';
       diags.push(diag(lineNo, head.col, 'unknown_block', 'error', `Unknown block "${word}".${hint}`));
       continue;
     }
@@ -225,9 +234,25 @@ function run(source) {
       continue;
     }
 
+    if (NOTES.includes(word)) {
+      // trend ["Name"] [y=column]          a straight line fitted through a mark's values
+      // callout x=<value> [y=<number>] [color=<series>] "Text"   a ringed point with words beside it
+      const note = { kind: word, line: lineNo, col: head.col, label: '', id: '', x: null, y: null, color: null };
+      const takes = word === 'trend' ? ['y'] : ['x', 'y', 'color'];
+      for (const t of toks.slice(1)) {
+        if (t.t === 'label' && !note.label) note.label = t.v;
+        else if (t.t === 'id' && t.v) note.id = slug(t.v);
+        else if (t.t === 'kv' && takes.includes(t.k) && t.v !== '') { note[t.k] = t.v; note[`${t.k}Col`] = t.col; }
+        else diags.push(diag(lineNo, t.col, 'unknown_attr', 'warn', `${word} does not take "${t.t === 'kv' ? t.k : t.v}".`));
+      }
+      if (chart.notes.length >= LIMITS.layers) diags.push(diag(lineNo, head.col, 'limit_layers', 'error', `A chart takes at most ${LIMITS.layers} trend lines and callouts.`));
+      else chart.notes.push(note);
+      continue;
+    }
+
     const sugar = Object.hasOwn(SUGAR, word) ? SUGAR[word] : null;
     if (!sugar && !MARKS.includes(word)) {
-      const hint = LATER.includes(word) ? ` "${word}" is not supported in this version.` : ` Marks are: ${MARKS.join(', ')}.`;
+      const hint = LATER.includes(word) ? ` "${word}" is not supported in this version.` : ` Marks are: ${MARKS.join(', ')}. Chart names such as pie, funnel or treemap work too.`;
       diags.push(diag(lineNo, head.col, 'unknown_mark', 'error', `Unknown mark "${word}".${hint}`));
       continue;
     }
@@ -241,9 +266,10 @@ function run(source) {
     for (const t of toks.slice(1)) {
       if (t.t === 'kv' && CHANNELS.includes(t.k)) {
         const c = parseChannel(t);
-        if (!c.known) diags.push(diag(lineNo, t.col, 'bad_value', 'error', `Unknown function "${c.stat}". Functions are: ${STATS.join(', ')}.`));
+        if (!c.known) diags.push(diag(lineNo, t.col, 'bad_value', 'error', `Unknown function "${c.stat}". Functions are: ${[...STATS, ...DELTAS].join(', ')}.`));
         else layer.channels[t.k] = { field: c.field, stat: c.stat, arg: c.arg === undefined ? null : c.arg, col: t.col };
-      } else if (t.t === 'kv' && t.k === 'stack' && (t.v === 'percent' || t.v === 'true')) layer.position = t.v === 'percent' ? 'percent' : 'stack';
+      } else if (t.t === 'kv' && (t.k === 'from' || t.k === 'to') && word === 'sankey' && t.v !== '') layer.channels[t.k] = { field: t.v, stat: null, arg: null, col: t.col };
+      else if (t.t === 'kv' && t.k === 'stack' && (t.v === 'percent' || t.v === 'true')) layer.position = t.v === 'percent' ? 'percent' : 'stack';
       else if (t.t === 'kv' && t.k === 'sort' && ['y', '-y', 'x', '-x'].includes(t.v)) layer.sort = t.v;
       else if (t.t === 'kv' && t.k === 'curve' && ['step', 'smooth', 'linear'].includes(t.v)) layer.curve = t.v === 'linear' ? null : t.v;
       else if (t.t === 'kv' && t.k === 'curve') diags.push(diag(lineNo, t.col, 'bad_value', 'warn', 'curve takes one of: linear, step, smooth.'));

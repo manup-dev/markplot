@@ -7,7 +7,8 @@ export interface RenderOptions { theme?: Theme; width?: number }
 
 export type Box = [x: number, y: number, width: number, height: number];
 export type Point = [x: number, y: number];
-export type EntryKind = 'chart' | 'layer' | 'series' | 'datum' | 'ref';
+/** `ref` is a reference line; `note` is a trend line or a callout. */
+export type EntryKind = 'chart' | 'layer' | 'series' | 'datum' | 'ref' | 'note';
 
 /** One addressable thing in a drawn picture. `hidden`: in the data, but nothing is drawn for it. */
 export interface AnchorEntry {
