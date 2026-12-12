@@ -56,13 +56,20 @@ test('the build is self-contained: nothing in dist reaches outside it, and the p
   const dir = fileURLToPath(new URL('..', import.meta.url));
   execFileSync(process.execPath, ['build.mjs'], { cwd: dir });
   const dist = dir + 'dist/';
-  for (const f of ['index.html', 'app.js', 'app.css', 'share.js', 'pin.js', 'headers.js', 'llms.txt', 'src/index.js']) assert.ok(existsSync(dist + f), f);
-  for (const f of readdirSync(dist).filter((n) => /\.(js|html|css)$/.test(n))) assert.doesNotMatch(readFileSync(dist + f, 'utf8'), /['"]\.\.\//, f);
+  const page0 = readFileSync(dist + 'index.html', 'utf8');
+  // The modules live in a folder named after their content, so a browser never mixes two builds.
+  const v = /src="(v-[0-9a-f]{12})\/app\.js"/.exec(page0)?.[1];
+  assert.ok(v, 'the page loads app.js from a versioned folder');
+  assert.ok(page0.includes(`href="${v}/app.css"`));
+  assert.deepEqual(readdirSync(dist).sort(), ['index.html', 'llms.txt', v].sort());
+  for (const f of ['app.js', 'app.css', 'share.js', 'pin.js', 'headers.js', 'src/index.js', 'src/runtime.js']) assert.ok(existsSync(dist + v + '/' + f), f);
+  for (const f of readdirSync(dist + v).filter((n) => /\.(js|css)$/.test(n))) assert.doesNotMatch(readFileSync(dist + v + '/' + f, 'utf8'), /['"]\.\.\//, f);
+  assert.doesNotMatch(page0, /['"]\.\.\//);
   const page = readFileSync(dist + 'index.html', 'utf8');
   assert.match(page, /Content-Security-Policy" content="default-src 'none'; script-src 'self';/);
   assert.doesNotMatch(page, /github\.com\/REPO/);
-  assert.doesNotMatch(page, /<script(?![^>]*src="app\.js")/);
-  assert.doesNotMatch(readFileSync(dist + 'app.js', 'utf8') + page, /https?:\/\/(?!github\.com\/manup-dev\/markplot|www\.w3\.org\/2000\/svg)/);
+  assert.doesNotMatch(page, /<script(?![^>]*src="v-[0-9a-f]{12}\/app\.js")/);
+  assert.doesNotMatch(readFileSync(dist + v + '/app.js', 'utf8') + page, /https?:\/\/(?!github\.com\/manup-dev\/markplot|www\.w3\.org\/2000\/svg)/);
 });
 
 test('choosing a palette writes one header line, and the default removes it', () => {
